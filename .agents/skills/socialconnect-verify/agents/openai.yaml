@@ -1,0 +1,3 @@
+interface:
+  display_name: "SocialConnect Verification"
+  short_description: "Run phase gates, tests and evidence-based release checks."

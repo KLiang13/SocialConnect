@@ -1,0 +1,11 @@
+# Template only. NOT a runnable config: replace PINNED_VERSION with a verified version.
+# Never overwrite existing configuration. Enable only the tools needed and approved.
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp@PINNED_VERSION"]
+[mcp_servers.shadcn]
+command = "npx"
+args = ["-y", "shadcn@PINNED_VERSION", "mcp"]
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@PINNED_VERSION"]

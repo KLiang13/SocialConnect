@@ -1,0 +1,45 @@
+id	screen	action	api_or_behavior	acceptance
+UI01	/login	Login valid/invalid; show password; link signup	POST /auth/login; GET /auth/csrf	AC01,AC02
+UI02	/register	Signup; duplicate; validation; password visibility	POST /auth/signup	AC01
+UI03	/app shell	Desktop/mobile nav; search; account menu; logout	Routes; POST /auth/logout	AC02,AC22
+UI04	/settings	Edit profile; upload and replace/remove avatar or cover	PATCH /me; POST /media	AC03,AC28
+UI05	/settings	Change password; list/revoke sessions; logout all	POST /auth/password; GET /auth/sessions; DELETE /auth/sessions/:id; POST /auth/logout-all	AC02
+UI06	/settings	Theme system/light/dark; block list/unblock	GET /blocks; DELETE /blocks/:peerId; local theme preference	AC05,AC22
+UI07	/u/[username]	Profile header, own edit, post/friends/about tabs; stranger permissions	GET /users/lookup; GET /users/:id/posts; GET /users/:id/friends	AC03,AC04,AC06
+UI08	/u/[username]	Send/cancel/accept/decline friend request, unfriend	POST /friends/requests/:peerId; DELETE /friends/requests/:peerId; PUT /friends/:peerId; DELETE /friends/:peerId	AC04,AC05
+UI09	/u/[username]	Follow/unfollow; block confirm; open direct chat if eligible	PUT /follows/:peerId; DELETE /follows/:peerId; PUT /blocks/:peerId; POST /conversations/direct	AC04,AC05,AC13
+UI10	/friends	Friends/incoming/outgoing/suggestions; pagination, actions	GET /users/:id/friends; GET /friends/requests; GET /friends/suggestions	AC04,AC05
+UI11	/	Feed ranked/latest; refresh; pagination; no unrelated stranger	GET /feed	AC10,AC21
+UI12	/	Composer open/close; audience; text; image/video attach; upload error/retry; publish	POST /media; POST /posts; ledger	AC06,AC07,AC25,AC28
+UI13	PostCard	Expand text; view media; video controls; post permalink	GET /posts/:id; GET /media/:id	AC06,AC07,AC21
+UI14	PostCard	Edit body/audience; version conflict; delete confirmation	PATCH /posts/:id; DELETE /posts/:id	AC06,AC07,AC27
+UI15	PostCard	All 7 reactions; toggle and switch; keyboard and touch	PUT /posts/:id/reaction; DELETE /posts/:id/reaction	AC08,AC22
+UI16	PostCard	Share dialog/caption/audience; original visibility; share forbidden	POST /posts	AC09,AC25
+UI17	PostCard /saved	Save/unsave; saved list; hidden source removed	PUT /posts/:id/save; DELETE /posts/:id/save; GET /saved	AC09,AC21
+UI18	PostCard /posts/[id]	Comments panel; add root; replies pagination; reply; edit/delete; tombstone	GET /posts/:id/comments; GET /comments/:id/replies; POST /posts/:id/comments; PATCH /comments/:id; DELETE /comments/:id	AC08,AC25
+UI19	CommentRow	Comment reaction; keyboard/touch; report menu	PUT /comments/:id/reaction; DELETE /comments/:id/reaction; POST /reports	AC08,AC20
+UI20	/search	Debounced query; tabs; URL; results/cursor; no leak; snapshot expiry	GET /search	AC11,AC21
+UI21	/notifications	Read/unread filter; unread count; mark one/all; navigate link	GET /notifications; GET /notifications/unread-count; PUT /notifications/:id/read; PUT /notifications/read-all	AC12,AC30
+UI22	/right rail	Visible friend contacts; presence; open chat; responsive hide	GET /users/:id/friends; WS presence.subscribe; POST /conversations/direct	AC05,AC13,AC15
+UI23	/messages	Conversation list; direct picker; group create; errors	GET /conversations; POST /conversations/direct; POST /conversations/group	AC13,AC14,AC25
+UI24	/messages/[id]	Read message history; older page/scroll anchor; send text; retry same clientMessageId	GET /conversations/:id; GET /conversations/:id/messages; POST /conversations/:id/messages	AC13,AC15,AC31
+UI25	/messages/[id]	Media upload/view; reply preview; inaccessible reply hidden	POST /media; GET /media/:id; POST /conversations/:id/messages	AC13,AC14,AC28
+UI26	/messages/[id]	Typing, online, unread/read receipt; reconnect and membership removal	PUT /conversations/:id/read; GET /conversations/:id/receipts; WS	AC14,AC15,AC27,AC31
+UI27	/messages/[id]	Group members add, promote/demote, remove/leave; last-admin guard	POST /conversations/:id/members; PATCH /conversations/:id/members/:userId; DELETE /conversations/:id/members/:userId	AC14,AC25,AC31
+UI28	/story tray	Create text/image/video; choose audience; view visible tray	GET /stories/tray; POST /stories; POST /media	AC16,AC25
+UI29	/stories/[id]	View story, progress/prev/next/pause; mark viewed; owner viewers/delete; expired state	GET /stories/:id; PUT /stories/:id/view; GET /stories/:id/viewers; DELETE /stories/:id	AC16,AC28
+UI30	/groups	Discover/mine; create and navigate group	GET /groups; POST /groups	AC17,AC25
+UI31	/groups/[id]	Join public/request private/cancel/leave; metadata vs posts/member list	GET /groups/:id; PUT /groups/:id/membership; DELETE /groups/:id/membership; GET /groups/:id/posts; GET /groups/:id/members	AC17,AC21
+UI32	/groups/[id]	Group composer; read-only nonmember; private access revoked	POST /posts; GET /groups/:id/posts	AC17,AC26,AC27
+UI33	/groups/[id]	Manager approve/decline, role change, remove/ban/unban, permissions	PUT /groups/:id/requests/:userId; DELETE /groups/:id/requests/:userId; PATCH /groups/:id/members/:userId; DELETE /groups/:id/members/:userId; PUT /groups/:id/bans/:userId; DELETE /groups/:id/bans/:userId	AC17,AC18
+UI34	/groups/[id]	Moderation list hide/restore post/comment; exact group media; edit/archive owner	PUT /groups/:id/posts/:postId/hide; DELETE /groups/:id/posts/:postId/hide; PUT /groups/:id/comments/:commentId/hide; DELETE /groups/:id/comments/:commentId/hide; GET /groups/:id/moderation/media/:mediaId; PATCH /groups/:id; DELETE /groups/:id	AC17,AC18,AC28
+UI35	/pages	Discover/mine; create page	GET /pages; POST /pages	AC19,AC25
+UI36	/pages/[id]	Follow/unfollow; posts; publish as Page; editor edit/delete	GET /pages/:id; GET /pages/:id/posts; PUT /pages/:id/follow; DELETE /pages/:id/follow; POST /posts; PATCH /posts/:id; DELETE /posts/:id	AC19
+UI37	/pages/[id]	Admin manage members/roles, edit details, owner archive	GET /pages/:id/members; POST /pages/:id/members; PATCH /pages/:id/members/:userId; DELETE /pages/:id/members/:userId; PATCH /pages/:id; DELETE /pages/:id	AC19,AC25
+UI38	ReportDialog	Report every supported target with reason/details; duplicate error; no inaccessible targets	POST /reports	AC20,AC25,AC29
+UI39	/reports	Own status only; no snapshot leakage	GET /reports/mine	AC20,AC29
+UI40	/admin/reports	Queue status filters; open detail; nonadmin denied	GET /admin/reports; GET /admin/reports/:id	AC20
+UI41	/admin/reports/[id]	Snapshot/current state; report-bound media; reason; resolve/dismiss/hide/suspend/restore; audit	POST /admin/reports/:id/resolve; POST /admin/reports/:id/restore; GET /admin/reports/:id/media/:mediaId	AC20,AC28,AC29
+UI42	All protected screens	401/session revoke; 403/404; cross-tab auth/cache cleanup; focus/reconnect	Session boundary; WS access.changed; BroadcastChannel	AC02,AC21,AC27
+UI43	All lists/forms	Loading/empty/error/retry; pending; invalid input; conflict; pagination; no dead buttons	Real network and API, no stub	AC22,AC25,AC32
+UI44	All screens	Responsive 320/390/768/1024/1440; light/dark; keyboard/aria/reduced motion; zoom 200%; long VI	Playwright visual + axe + functional checks	AC22,AC32

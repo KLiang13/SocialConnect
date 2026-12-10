@@ -1,0 +1,52 @@
+Static specification inventory: 14 features, 34 ACs, 10 phases, 105 REST routes, 28 tables, 3 project skills.
+PASS: file inventory, IDs, route uniqueness/DTO names, table dictionary/FK target names, ERD coverage, JSON/TOML and skill presence.
+NOT RUN: SQL execution, application implementation/build, integration, E2E, security and performance; these are Codex gates.
+PASS JSON Schema grammar + positive/negative sample validation
+PASS 105 REST routes + 2 health, 68 schemas, 44 UI action categories, 28 fault/race scenarios; exact route coverage, references, CSRF/ledger headers, generator determinism.
+NOT RUN actual OpenAPI HTTP conformance, PostgreSQL, full application, security/performance or release checks.
+
+Environment preflight (expected nonzero: Docker/Compose absent):
+{
+  "python3": {
+    "status": "AVAILABLE",
+    "version": "Python 3.13.5",
+    "exitCode": 0
+  },
+  "git": {
+    "status": "AVAILABLE",
+    "version": "git version 2.47.3",
+    "exitCode": 0
+  },
+  "node": {
+    "status": "AVAILABLE",
+    "version": "v22.16.0",
+    "exitCode": 0
+  },
+  "npm": {
+    "status": "AVAILABLE",
+    "version": "10.9.2",
+    "exitCode": 0
+  },
+  "go": {
+    "status": "AVAILABLE",
+    "version": "go version go1.23.2 linux/amd64",
+    "exitCode": 0
+  },
+  "docker": {
+    "status": "MISSING"
+  },
+  "compose": {
+    "status": "MISSING"
+  }
+}
+Readiness only: confirm Docker daemon, registry/network, writable repo, browser, real DB and ports in P0. Missing tools = BLOCKED, not test PASS.
+preflight exit=1
+
+release inventory exit=1 (expected 1: implementation/evidence absent)
+route-results.tsv: 0/105 distinct entries
+ui-results.tsv: 0/44 distinct entries
+ac-results.tsv: 0/34 distinct entries
+risk-results.tsv: 0/28 distinct entries
+RELEASE BLOCKED/FAIL:
+PASS isolated checker harness (synthetic inventory only, no runtime product test).
+SQL smoke NOT RUN: no PostgreSQL runtime. Full app/HTTP/E2E/fault/benchmark/security NOT RUN.

@@ -1,0 +1,48 @@
+/* Generated from design/tokens.json. */
+:root {
+  --sc-canvas: #F0F2F5;
+  --sc-surface: #FFFFFF;
+  --sc-surface-muted: #F0F2F5;
+  --sc-text: #171A21;
+  --sc-muted: #515A67;
+  --sc-border: #DCE0E5;
+  --sc-primary: #0866E5;
+  --sc-primary-text: #FFFFFF;
+  --sc-link: #065ACB;
+  --sc-hover: #E8EDF5;
+  --sc-focus: #065ACB;
+  --sc-success: #167D3D;
+  --sc-danger: #B42318;
+  --sc-warning: #8A4B08;
+  --sc-header: 60px;
+  --sc-left-rail: 280px;
+  --sc-feed-max: 680px;
+  --sc-right-rail: 300px;
+  --sc-shell-max: 1440px;
+  --sc-mobile-bottom-nav: 60px;
+  --sc-right-rail-min-viewport: 1200px;
+  --sc-desktop-min-viewport: 1024px;
+  --sc-mobile-max-viewport: 767px;
+  --sc-radius-button: 8px;
+  --sc-radius-card: 10px;
+  --sc-radius-menu: 10px;
+  --sc-radius-story: 12px;
+  --sc-radius-avatar: 999px;
+  --sc-font: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif;
+}
+[data-theme="dark"] {
+  --sc-canvas: #18191A;
+  --sc-surface: #242526;
+  --sc-surface-muted: #303236;
+  --sc-text: #E9EBEF;
+  --sc-muted: #B3BBC7;
+  --sc-border: #3C4046;
+  --sc-primary: #0866E5;
+  --sc-primary-text: #FFFFFF;
+  --sc-link: #8AB4FF;
+  --sc-hover: #35383D;
+  --sc-focus: #8AB4FF;
+  --sc-success: #6FD68C;
+  --sc-danger: #FF9A96;
+  --sc-warning: #FFD087;
+}

@@ -1,0 +1,118 @@
+# Progress — v3 starter (implementation incomplete)
+
+Status: P0 PARTIAL, all feature AC NOT RUN. Contract/static checks and local Go starter tests run during packaging; see `tools/v3-validation.txt`. No PostgreSQL/Compose or Next.js runtime verified. Docker absent and npm registry DNS unavailable in packaging environment. No lockfile generated; dependency and image versions are candidates only. Backend liveness is implemented; readiness intentionally unavailable until real probes wired. No business API implemented.
+
+| Slice | Status | Next task |
+|---|---|---|
+| P0 | FOUNDATION VERIFIED | Scoped object-store credentials and full release verification remain |
+| P1 | CORE VERIFIED | All 14 handlers and core UI tested; extended media lifecycle and acceptance coverage remain |
+| P2 | CORE VERIFIED | All 12 handlers and core UI tested; cross-tab and full race acceptance remain |
+| P3 | IN PROGRESS | Personal posts, lists and bookmarks verified; comments, replies, reactions and shares remain |
+| P4 | NOT STARTED | Feed/search |
+| P5a | NOT STARTED | Notifications and WS base |
+| P5b | NOT STARTED | Direct chat |
+| P5c | NOT STARTED | Group chat |
+| P6 | NOT STARTED | Stories |
+| P7a | NOT STARTED | Group foundation |
+| P7b | NOT STARTED | Group moderation |
+| P7c | NOT STARTED | Pages |
+| P8 | NOT STARTED | Reports/moderation |
+| P9 | NOT STARTED | All real release gates |
+
+## Update after each slice
+Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; commands and exit code with evidence paths; remaining FAIL/BLOCKED and exact next task. An AC spanning slices cannot PASS until all required assertions run. Never repeat completed work without regression reason. Preserve full evidence under artifacts/verification locally.
+
+## Local checkpoint — 2026-12-10
+- Verified v3 ZIP integrity and safe paths. Existing destination was empty on inspection.
+- PASS (exit 0): `python3 tools/context.py --list`, `python3 tools/context.py --slice P0 --view summary`, `make spec PYTHON=python3` (105 business routes, 44 UI groups, 28 risk scenarios, 5 Context Builder tests).
+- Preflight exit 0 as an inventory command. Node, npm, Go, Docker and Compose are missing from PATH.
+- BLOCKED: `make test`, `npm run build` and `make migrate` could not start because Go, npm and Docker were missing respectively. `make schema-smoke` requires local environment setup and a disposable DB. `make e2e` exited at the starter placeholder. No runtime or acceptance test passed.
+- Resume P0: make the toolchain and disposable infrastructure available, verify versions, generate and review the frontend lockfile, wire genuine dependency/worker readiness and private bucket initialization, then run local build/tests, baseline migration and SQL smoke. P1–P9 have not started.
+
+## P0 follow-up — 2026-12-10
+- Local toolchain provisioned in the Codex workspace under `work/toolchain`: Go 1.26.8, Node 22.24.0/npm 10.9.9, Docker Compose 2.40.3 CLI, PostgreSQL 18.7. System install requires interactive administrator authentication.
+- PASS: `make test`, `go vet ./...`, `go build -buildvcs=false ./cmd/server` (starter). Re-ran `make spec` with 105 business routes and five passing Context Builder tests.
+- Replaced the vulnerable Next.js 16.0.10 pin with 16.5.1 and locked npm dependencies. PASS: `npm ci`, `npm audit --omit=dev --audit-level=high` (zero findings), `npm run typecheck`, `npm run build`.
+- PASS: initialized a fresh socket-only PostgreSQL 18.7 cluster, ran the checked-in migration script twice with its container mount path mapped to the local baseline file, and ran `psql -X -v ON_ERROR_STOP=1 -f contracts/schema-smoke.sql`. Repeat confirmed the checksum and smoke passed FK/UNIQUE/CHECK assertions. Shut down the test server. This does not verify the Compose PostgreSQL 16 image or AC01.
+- PASS: Compose configuration parses. BLOCKED: Docker daemon unavailable; system package install needs sudo authentication. Compose runtime, real readiness/worker/bucket checks, integration and E2E remain unverified. P0 PARTIAL, P1–P9 NOT STARTED. Resume P0 with a working daemon, verify candidate images, wire genuine readiness and run the isolated Compose gates before P1.
+
+## P0 HTTP checkpoint — 2026-12-10
+- PASS: `python3 tools/http_smoke.py --base http://127.0.0.1:41300 --backend http://127.0.0.1:41808` against the actual Next.js standalone build and Go binary, both stopped after the check. Frontend returned 200, liveness returned 200 and readiness correctly returned 503 with dependencies unwired. This checks the HTTP foundation only.
+- BLOCKED: Docker Engine socket exists, mode 660 root:docker, and the account is listed in docker, but the running Codex process has no docker group. Its `docker info` and `docker ps` get permission denied. Compose stack and business E2E were not run. P0 PARTIAL; P1–P9 NOT STARTED.
+- Resume in a Codex process whose active groups include docker. Run the migration/schema smoke in a unique Compose project and run `python3 tools/http_smoke.py` through Caddy. Verify real dependency/worker readiness before marking P0 complete, then implement P1 and follow the Context Builder order.
+
+## P0 Compose checkpoint — 2026-12-10
+- Docker Engine 29.8.0 is accessible in this Codex login. Isolated Compose PostgreSQL 16.11 passed fresh baseline migration, repeat checksum verification and FK/UNIQUE/CHECK smoke. Test containers/network/volume were removed.
+- PASS: Compose build of both frontend and backend. PASS: isolated Compose HTTP smoke through Caddy with frontend 200, liveness 200, and readiness 503 as expected with probes unwired. This smoke used only Caddy and the application containers. Test containers/network/volumes were removed.
+- PASS: `make spec` from the project, including all 105 business API contracts and five Context Builder tests.
+- Full Compose with the original file fails pulling the old MinIO Docker Hub image. The same tag is absent on Quay. A pinned upstream source build was attempted as a recovery path.
+- `make e2e` still exits at the starter placeholder. P0 is PARTIAL; private bucket initialization, app dependency/worker readiness, and acceptance gates remain. P1–P9 have not started.
+
+## P0 full Compose checkpoint — 2026-12-10
+- Replaced the unavailable MinIO image with a local source build pinned to upstream commit 7aac2a2c5b7c (`infra/minio/Dockerfile`). Compose now waits for the MinIO health endpoint before starting the backend.
+- PASS in a unique disposable project using the updated default Compose config and prebuilt application/MinIO images: `docker compose up -d --no-build --wait --wait-timeout 90`, repeat migration with matching checksum, FK/UNIQUE/CHECK schema smoke, and Caddy HTTP smoke. PostgreSQL, Redis and MinIO healthchecks passed. Removed the test containers, network and volumes.
+- PASS: `make spec` (105 business API contracts and all five Context Builder unit tests).
+- Application readiness still returns 503. Next: initialize a private bucket and wire authenticated storage, migration-aware DB, Redis and outbox worker checks into the backend readiness endpoint, then verify healthy and failure/recovery states. Business E2E is still unimplemented. P0 remains PARTIAL and P1–P9 remain NOT STARTED.
+
+## P0 backend dependency readiness — 2026-12-10
+- Backend creates the configured private MinIO bucket idempotently at startup. MinIO readiness uses a signed request to confirm the bucket has no anonymous access policy. Redis readiness uses PING, and PostgreSQL readiness queries the baseline migration record.
+- PASS: backend Go unit tests, vet, local build and Compose image build with Go 1.26.8; repeat migration, SQL constraints and HTTP smoke in an isolated full Compose stack.
+- PASS: all three dependency components returned ok together, then each independently changed to unavailable on container stop and returned to ok on restart. `/readyz` remains 503 because the outbox delivery worker is absent. No placeholder worker reports success.
+- PASS: `make spec`, including 105 route contracts and five Context Builder tests. `make e2e` failed at the starter placeholder. Business routes, UI flows, worker delivery and E2E are not verified.
+- P0 PARTIAL; P1–P9 NOT STARTED. Next: wire a real outbox worker with recipient policy validation and bounded retry, connect its actual health, verify ready 200 and failure recovery, then advance through the Context Builder slices and implement business E2E.
+
+## P0 worker and P1 start — 2026-12-10
+- Added a real PostgreSQL outbox polling loop with guard-first transactions, SKIP LOCKED, bounded retry, dead-letter retention and a heartbeat/backlog readiness check. Active recipient events have no registered delivery handler yet and retry without being marked delivered. Suspended recipient intents are discarded.
+- PASS in an isolated Compose stack: readiness 200 with healthy dependencies and an idle worker, 503 when a retry reached the tenth attempt with the row retained, then 200 after the test dead-letter was removed and a suspended recipient intent discarded. Containers/volumes removed. Real event dispatch, recipient source policy and business E2E remain outstanding.
+- Started P1 with GET /api/v1/auth/csrf, signed anonymous/session-bound tokens and session token digests. PASS Go tests and vet including anonymous token issuance, secure cookie, origin rejection, expiry and scope isolation. Live authenticated session lookup is not integration-tested yet. No other P1 business route or UI is complete.
+- PASS: spec still covers 105 business API contracts. P1 in progress; P2–P9 not started. Resume P1 with guarded signup/login, session revocation, profile and media, and browser/DB coverage.
+
+## P1 identity checkpoint — 2026-12-10
+- Implemented nine P1 routes in total: CSRF, signup, login, logout, logout-all, password change, list sessions, revoke session and GET me. Credentials use Argon2id and signed CSRF; session tokens are stored only as digests. Auth mutations acquire the policy guard and recheck protected state in PostgreSQL. Caddy overwrites the client-IP header; Redis rate checks fail closed.
+- Login currently applies its five-attempt window to all attempts, including successes. Align it with the failed-attempt policy and add threshold/recovery concurrency tests before accepting P1.
+- Added real login and registration screens plus an account landing screen with logout. PASS: Go tests and vet; frontend typecheck and Docker frontend build; HTTP responses for login and registration pages. The native host's Next build failed parsing TypeScript --showConfig output; the clean Docker build passed. No browser interaction/visual acceptance claim.
+- PASS through Caddy in an isolated full Compose stack: `tools/http_smoke.py --expect-ready`, `tools/identity_http_e2e.py --origin http://localhost:3000 --disposable` (CSRF rejection, signup, duplicate, invalid login, authenticated self, cursor paging and tamper rejection, logout, cross-session revocation and password rotation), repeated migration checksum and schema smoke. Test data and volumes removed. `make spec` retains all 105 business API contracts.
+- P0 foundation readiness verified; active outbox domain dispatch remains outstanding with P5 realtime. P1 IN PROGRESS. Next: PATCH me, user profile/lookup, private media upload/read, settings flows and full P1 browser/negative coverage. P2–P9 not started; full release E2E gate still incomplete.
+
+## P1 profile and private media checkpoint — 2026-12-10
+- All 14 P1 API handlers are present. Added authenticated profile lookup/detail, guarded profile edits, private MinIO upload/read, avatar/cover attachment, detachment and single byte ranges. Added profile/settings screens. Corrected login Redis rate window so only failed credentials retain reservations.
+- PASS in fresh Compose projects: Go test/vet and frontend build; identity HTTP flows and failed-login threshold; profile privacy, foreign draft rejection, attach/detach/no reuse, SVG rejection and byte ranges; browser E2E in two Chromium contexts for signup, profile editing and social navigation.
+- Remaining acceptance coverage: scoped storage service credentials, media lifecycle/GC, broader video/content validation, cross-tab auth/cache invalidation, settings browser and accessibility matrix. P1 core implemented, release acceptance incomplete.
+
+## P2 graph checkpoint — 2026-12-10
+- Implemented all 12 P2 API handlers and wired profile/friends controls, with live policy, signed pagination, guard-first pair mutations and transactional friend notices.
+- PASS: HTTP E2E for request duplication/reverse conflict, cancel/decline, accept/repeat, friend-list permission, suggestion pagination, unfriend, follow, directional block/unblock and revoked access to profile media. Six outbox intents processed in test DB. Browser E2E passed friend acceptance, block and unblock through two distinct browser contexts.
+- WebSocket clients and cross-tab invalidation remain for P5. Full race and accessibility acceptance still open.
+
+## P3 personal posts checkpoint — 2026-12-10
+- Implemented live post/media visibility and personal create/view/edit/delete with atomic attachment binding, version check and idempotency ledger. PASS through Caddy and PostgreSQL/MinIO: private/public/friends/block/delete asset rules, create replay, key conflict, version conflict, and safe access revocation. Build/typecheck and 105-contract spec pass.
+- P3 IN PROGRESS. Remaining: finish verifying lists and bookmarks, implement comments/replies, reactions, shares and content screens. P4–P9 NOT STARTED. Full release `make e2e` is still incomplete.
+
+## P3 browser and list checkpoint — 2026-12-10
+- PASS: explicit HTTP smoke of personal post list, audience filtering, bookmark set/remove, duplicate save and blocked access after audience revocation. Added real compose-backed UI for personal create/detail/edit/delete and saved posts.
+- PASS on fresh PostgreSQL/Redis/MinIO Compose data: Chromium E2E using two separate contexts for signup, profile settings, friendship, block/unblock, publishing a personal post, bookmarking and disappearance from saved results after the audience is restricted. Frontend Docker build and 105-route spec passed. Test containers, networks and volumes removed.
+- P1/P2 core workflows verified. P3 remains in progress; implement comments, replies, reactions and shares next, then do P4–P9 with the Context Builder. The full-product E2E command and release acceptance remain incomplete.
+
+## P3 content checkpoint
+- Implemented all 17 P3 handlers, including root/reply pagination, guarded create/edit/delete, visible tombstones, reactions and personal sharing. Content outbox rechecks the original visibility and occurrence.
+- PASS HTTP E2E in disposable Compose: comment ledger replay/conflict, nested reply rejection, version conflict, reaction switch/removal, tombstone and only-me original revocation (including for the original author). Four content outbox intents processed. PASS Chromium controls for comments, reaction and share in two contexts. Community publication and moderation-mode comments remain tied to P7, with race and release acceptance outstanding.
+
+## P4 discovery checkpoint
+- Implemented both feed and search routes plus home feed and search UI. Latest uses signed keyset; ranked/search use capped ordered IDs in Redis and recheck live policies in PostgreSQL.
+- PASS HTTP E2E: ranking order, latest keyset, viewer/filter cursor binding, literal wildcard characters, email privacy and live revocation. PASS Chromium latest feed and restricted search. Nonempty group/page search awaits P7 fixtures.
+
+## P5a notifications checkpoint
+- Implemented all four notification routes, current source reauthorization, signed list cursors, blocked-actor filtering and WebSocket authentication, heartbeat, bounded queues and generic policy invalidation.
+- PASS HTTP inbox ownership, counts, read operations and revoked source. PASS Chromium live notification delivered without reloading. Complete auth/cache invalidation for all future screens and realtime commands remain outstanding.
+
+## P5b direct messaging checkpoint
+- Implemented all seven shared/direct handlers with canonical friendship creation, message retry, visible replies, cursor history, receipts, live private media and outbox reauthorization.
+- PASS disposable Compose HTTP E2E: duplicate conversation, duplicate/mismatched message, unread/receipt validation, hidden private media, unfriend send denial, block/unblock history. Three direct outbox intents processed. Messaging UI, presence/typing and browser-specific messaging checks remain.
+
+## P5c group messaging checkpoint
+- Implemented all four group chat routes: canonical member-list ledger, pairwise relationship/blocks, manager changes and last-admin invariant. The shared inbox uses current membership and join boundary.
+- PASS disposable Compose HTTP: group replay, invalid block pair, role permissions, removal/re-add, welcome boundary, and owner leave after another admin exists. P5b/P5c browser UI and typing/presence still outstanding.
+
+## P6 Stories checkpoint
+- Implemented all six Story handlers: audience-aware tray, create ledger, expiry, private attachment and idempotent view receipts.
+- PASS disposable Compose HTTP: draft media attach, visibility, owner view list/count, one receipt per viewer, revoked access on block, and immediate expiry using an isolated DB-only clock fixture. Story UI/browser coverage remains outstanding.

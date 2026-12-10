@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--sc-canvas); color: var(--sc-text); font-family: var(--sc-font); line-height: 1.5; }
+.starter { min-height: 100dvh; padding: 24px; display: grid; place-items: center; }
+.starter-card { max-width: 540px; width: 100%; background: var(--sc-surface); border: 1px solid var(--sc-border); border-radius: var(--sc-radius-card); padding: 28px; }
+.brand { font-weight: 800; font-size: 24px; color: var(--sc-primary); margin: 0; }
+h1 { font-size: 22px; } a { color: var(--sc-link); } a:focus-visible { outline: 2px solid var(--sc-focus); outline-offset: 4px; }
+.identity-form { display: grid; gap: 12px; }
+.identity-form label { display: grid; gap: 4px; font-weight: 600; }
+.identity-form input, .starter-card button {
+  min-height: 44px; padding: 8px 12px; border: 1px solid var(--sc-border);
+  border-radius: 8px; color: var(--sc-text); background: var(--sc-surface); font: inherit;
+}
+.identity-form button[type="submit"] { color: white; background: var(--sc-primary); border-color: transparent; }
+.identity-form input:focus-visible, .starter-card button:focus-visible { outline: 2px solid var(--sc-focus); outline-offset: 2px; }
+.starter-card button:disabled { opacity: .65; }
+.profile-photo { display: block; width: auto; max-width: 100%; max-height: 240px; object-fit: contain; margin-block: 8px; }
+.identity-form textarea { font: inherit; min-height: 96px; resize: vertical; }
+.edge-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.edge-controls button[aria-pressed="true"] { border-color: var(--sc-primary); color: var(--sc-primary); }
+.edge-list { list-style: none; padding: 0; }
+.edge-list li { display: grid; gap: 8px; padding-block: 10px; border-bottom: 1px solid var(--sc-border); }
+.post-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.identity-form select { min-height: 44px; font: inherit; color: var(--sc-text); background: var(--sc-surface); }
+.reaction-picker { display: inline-flex; align-items: center; gap: 6px; }
+.reaction-picker select { min-height: 44px; font: inherit; }
+.comment-reply { margin-inline-start: 16px; }

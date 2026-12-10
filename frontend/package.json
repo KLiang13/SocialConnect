@@ -1,0 +1,27 @@
+{
+  "name": "socialconnect-frontend",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "api:generate": "openapi-typescript ../contracts/openapi.json -o lib/api/schema.generated.ts"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "openapi-typescript": "7.10.1",
+    "typescript": "5.9.3"
+  }
+}

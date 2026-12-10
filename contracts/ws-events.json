@@ -1,0 +1,444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SocialConnect WebSocket envelope",
+  "type": "object",
+  "$defs": {
+    "serverEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ready"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "access.changed"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "session.revoked"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "notification.changed"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "notificationId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "conversation.changed"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversationId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "conversationId"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "message.created"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                }
+              },
+              "required": [
+                "conversationId",
+                "seq"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "message.hidden"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18})$"
+                }
+              },
+              "required": [
+                "conversationId",
+                "seq"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "receipt.changed"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversationId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "conversationId"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "typing.changed"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "typing": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "conversationId",
+                "userId",
+                "typing"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "presence.changed"
+            },
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "online": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "online"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "at",
+            "data"
+          ]
+        }
+      ]
+    },
+    "clientCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "typing.set"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "conversationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "typing": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "conversationId",
+                "typing"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "presence.subscribe"
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "userIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 100,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "userIds"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/serverEvent"
+    },
+    {
+      "$ref": "#/$defs/clientCommand"
+    }
+  ]
+}

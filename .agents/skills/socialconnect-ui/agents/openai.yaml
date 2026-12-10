@@ -1,0 +1,3 @@
+interface:
+  display_name: "SocialConnect UI"
+  short_description: "Implement accessible responsive UI and verify in browser."

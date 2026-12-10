@@ -1,0 +1,767 @@
+[
+  {
+    "id": "P0",
+    "phase": "P0",
+    "title": "Foundation",
+    "task": "Reuse starter; verify candidate versions, wire genuine dependencies/readiness, apply migration + smoke, create real test harness. No feature PASS.",
+    "after": [],
+    "ac": [
+      1,
+      23,
+      24,
+      32,
+      33
+    ],
+    "ui": [
+      3,
+      44
+    ],
+    "risk": [
+      23,
+      25,
+      26,
+      27
+    ],
+    "rules": [
+      1,
+      4
+    ],
+    "tables": [
+      "users",
+      "sessions",
+      "media_assets",
+      "outbox_events"
+    ]
+  },
+  {
+    "id": "P1",
+    "phase": "P1",
+    "title": "Identity / media",
+    "task": "Auth, sessions, CSRF, profile and media lifecycle. Prepare guard and real storage.",
+    "after": [
+      "P0"
+    ],
+    "ac": [
+      1,
+      2,
+      3,
+      21,
+      27,
+      28,
+      32
+    ],
+    "ui": [
+      "1-7",
+      42,
+      43,
+      44
+    ],
+    "risk": [
+      8,
+      9,
+      11,
+      12,
+      13,
+      23,
+      24
+    ],
+    "rules": [
+      1,
+      2,
+      4
+    ],
+    "tables": [
+      "users",
+      "sessions",
+      "media_assets",
+      "idempotency_keys"
+    ]
+  },
+  {
+    "id": "P2",
+    "phase": "P2",
+    "title": "Social graph",
+    "task": "Friend/follow/block and central policy; defer chat controls until implemented.",
+    "after": [
+      "P1"
+    ],
+    "ac": [
+      4,
+      5,
+      21,
+      26,
+      30,
+      32
+    ],
+    "ui": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      42,
+      43
+    ],
+    "risk": [
+      4,
+      6,
+      8,
+      18,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      7
+    ],
+    "tables": [
+      "users",
+      "sessions",
+      "friendships",
+      "follows",
+      "blocks",
+      "notifications",
+      "outbox_events"
+    ]
+  },
+  {
+    "id": "P3",
+    "phase": "P3",
+    "title": "Content",
+    "task": "Posts, comments, reactions, bookmarks, media; ledger and audience checks. Keep community publish unavailable until P7.",
+    "after": [
+      "P2"
+    ],
+    "ac": [
+      6,
+      7,
+      8,
+      9,
+      21,
+      25,
+      26,
+      27,
+      28,
+      32
+    ],
+    "ui": [
+      7,
+      "12-19",
+      42,
+      43
+    ],
+    "risk": [
+      "1-3",
+      5,
+      8,
+      12,
+      13,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8
+    ],
+    "tables": [
+      "posts",
+      "post_media",
+      "comments",
+      "post_reactions",
+      "comment_reactions",
+      "saved_posts",
+      "users",
+      "friendships",
+      "follows",
+      "blocks",
+      "media_assets",
+      "idempotency_keys",
+      "notifications",
+      "outbox_events",
+      "social_groups",
+      "group_members",
+      "pages",
+      "page_members",
+      "page_followers"
+    ]
+  },
+  {
+    "id": "P4",
+    "phase": "P4",
+    "title": "Feed / search",
+    "task": "Candidate SQL, latest/ranked snapshot, tab search and home shell; retest after community support.",
+    "after": [
+      "P3"
+    ],
+    "ac": [
+      10,
+      11,
+      21,
+      22,
+      27,
+      32
+    ],
+    "ui": [
+      11,
+      12,
+      13,
+      20,
+      22,
+      43,
+      44
+    ],
+    "risk": [
+      8,
+      10,
+      23,
+      24,
+      25
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      8
+    ],
+    "tables": [
+      "posts",
+      "users",
+      "friendships",
+      "follows",
+      "blocks",
+      "social_groups",
+      "group_members",
+      "pages",
+      "page_followers",
+      "post_reactions",
+      "comments"
+    ]
+  },
+  {
+    "id": "P5a",
+    "phase": "P5",
+    "title": "Notifications / realtime base",
+    "task": "Outbox + notification reads, authenticated WS invalidation infrastructure; chat events later.",
+    "after": [
+      "P4"
+    ],
+    "ac": [
+      12,
+      15,
+      21,
+      27,
+      30,
+      32
+    ],
+    "ui": [
+      21,
+      42,
+      43
+    ],
+    "risk": [
+      8,
+      9,
+      10,
+      18,
+      19,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      7,
+      8
+    ],
+    "tables": [
+      "notifications",
+      "outbox_events",
+      "users",
+      "sessions",
+      "friendships",
+      "blocks",
+      "posts",
+      "comments",
+      "social_groups",
+      "group_members"
+    ],
+    "features": [
+      "F07"
+    ]
+  },
+  {
+    "id": "P5b",
+    "phase": "P5",
+    "title": "Direct messaging",
+    "task": "Direct creation, history/send/receipt/presence, two-browser direct regression; shared routes must support future group policy without exposing group create yet.",
+    "after": [
+      "P5a"
+    ],
+    "ac": [
+      5,
+      13,
+      15,
+      21,
+      25,
+      26,
+      27,
+      28,
+      31,
+      32
+    ],
+    "ui": [
+      9,
+      22,
+      23,
+      24,
+      25,
+      26,
+      42,
+      43
+    ],
+    "risk": [
+      4,
+      8,
+      9,
+      10,
+      12,
+      13,
+      21,
+      22,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      4,
+      6,
+      7
+    ],
+    "tables": [
+      "conversations",
+      "conversation_members",
+      "messages",
+      "users",
+      "sessions",
+      "friendships",
+      "blocks",
+      "media_assets",
+      "outbox_events"
+    ],
+    "features": [
+      "F08"
+    ],
+    "exclude": [
+      "POST /conversations/group",
+      "POST /conversations/:id/members",
+      "PATCH /conversations/:id/members/:userId",
+      "DELETE /conversations/:id/members/:userId"
+    ]
+  },
+  {
+    "id": "P5c",
+    "phase": "P5",
+    "title": "Group messaging",
+    "task": "Group create/member lifecycle, pairwise checks, join boundaries; re-test shared routes and WS.",
+    "after": [
+      "P5b"
+    ],
+    "ac": [
+      13,
+      14,
+      15,
+      21,
+      25,
+      26,
+      27,
+      28,
+      31,
+      32
+    ],
+    "ui": [
+      23,
+      24,
+      25,
+      26,
+      27,
+      42,
+      43
+    ],
+    "risk": [
+      1,
+      2,
+      3,
+      4,
+      13,
+      20,
+      21,
+      22,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      4,
+      6,
+      7
+    ],
+    "tables": [
+      "conversations",
+      "conversation_members",
+      "messages",
+      "users",
+      "sessions",
+      "friendships",
+      "blocks",
+      "media_assets",
+      "idempotency_keys",
+      "outbox_events"
+    ],
+    "include": [
+      "POST /conversations/group",
+      "POST /conversations/:id/members",
+      "PATCH /conversations/:id/members/:userId",
+      "DELETE /conversations/:id/members/:userId"
+    ]
+  },
+  {
+    "id": "P6",
+    "phase": "P6",
+    "title": "Stories",
+    "task": "Lifecycle, expiry, tray and view receipts; real media authorization.",
+    "after": [
+      "P5c"
+    ],
+    "ac": [
+      16,
+      21,
+      25,
+      26,
+      28,
+      32
+    ],
+    "ui": [
+      28,
+      29,
+      42,
+      43
+    ],
+    "risk": [
+      1,
+      2,
+      3,
+      12,
+      13,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      4,
+      5
+    ],
+    "tables": [
+      "stories",
+      "story_views",
+      "users",
+      "friendships",
+      "follows",
+      "blocks",
+      "media_assets",
+      "idempotency_keys"
+    ]
+  },
+  {
+    "id": "P7a",
+    "phase": "P7",
+    "title": "Group foundation",
+    "task": "Discovery/create/edit/archive, join/cancel/leave, member list and group posts. Pending requests approved in P7b; do not expose unfinished controls.",
+    "after": [
+      "P6"
+    ],
+    "ac": [
+      17,
+      21,
+      25,
+      26,
+      28,
+      32
+    ],
+    "ui": [
+      30,
+      31,
+      32,
+      43
+    ],
+    "risk": [
+      1,
+      2,
+      3,
+      6,
+      13,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8
+    ],
+    "tables": [
+      "social_groups",
+      "group_members",
+      "posts",
+      "users",
+      "blocks",
+      "media_assets",
+      "idempotency_keys",
+      "notifications",
+      "outbox_events"
+    ],
+    "features": [
+      "F10"
+    ],
+    "exclude": [
+      "PUT /groups/:id/requests/:userId",
+      "DELETE /groups/:id/requests/:userId",
+      "PATCH /groups/:id/members/:userId",
+      "DELETE /groups/:id/members/:userId",
+      "PUT /groups/:id/bans/:userId",
+      "DELETE /groups/:id/bans/:userId",
+      "PUT /groups/:id/posts/:postId/hide",
+      "DELETE /groups/:id/posts/:postId/hide",
+      "PUT /groups/:id/comments/:commentId/hide",
+      "DELETE /groups/:id/comments/:commentId/hide",
+      "GET /groups/:id/moderation/media/:mediaId"
+    ]
+  },
+  {
+    "id": "P7b",
+    "phase": "P7",
+    "title": "Group moderation",
+    "task": "Approval/decline, role/remove/ban, scoped moderation media and hide/restore; rerun group content + feed + notifications.",
+    "after": [
+      "P7a"
+    ],
+    "ac": [
+      17,
+      18,
+      21,
+      26,
+      27,
+      28,
+      30,
+      32
+    ],
+    "ui": [
+      31,
+      32,
+      33,
+      34,
+      42,
+      43
+    ],
+    "risk": [
+      6,
+      7,
+      8,
+      13,
+      18,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8,
+      9
+    ],
+    "tables": [
+      "social_groups",
+      "group_members",
+      "posts",
+      "comments",
+      "media_assets",
+      "users",
+      "blocks",
+      "notifications",
+      "outbox_events"
+    ],
+    "include": [
+      "PUT /groups/:id/requests/:userId",
+      "DELETE /groups/:id/requests/:userId",
+      "PATCH /groups/:id/members/:userId",
+      "DELETE /groups/:id/members/:userId",
+      "PUT /groups/:id/bans/:userId",
+      "DELETE /groups/:id/bans/:userId",
+      "PUT /groups/:id/posts/:postId/hide",
+      "DELETE /groups/:id/posts/:postId/hide",
+      "PUT /groups/:id/comments/:commentId/hide",
+      "DELETE /groups/:id/comments/:commentId/hide",
+      "GET /groups/:id/moderation/media/:mediaId"
+    ]
+  },
+  {
+    "id": "P7c",
+    "phase": "P7",
+    "title": "Pages",
+    "task": "Page actors, editor/admin roles, followers and page posts; re-test all cross-feature content/feed/search/notifications.",
+    "after": [
+      "P7b"
+    ],
+    "ac": [
+      9,
+      10,
+      11,
+      12,
+      19,
+      21,
+      25,
+      26,
+      27,
+      32
+    ],
+    "ui": [
+      35,
+      36,
+      37,
+      42,
+      43
+    ],
+    "risk": [
+      1,
+      2,
+      3,
+      6,
+      7,
+      8,
+      18,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      4,
+      7,
+      8
+    ],
+    "tables": [
+      "pages",
+      "page_members",
+      "page_followers",
+      "posts",
+      "users",
+      "blocks",
+      "idempotency_keys",
+      "notifications",
+      "outbox_events"
+    ],
+    "features": [
+      "F11"
+    ]
+  },
+  {
+    "id": "P8",
+    "phase": "P8",
+    "title": "System moderation",
+    "task": "Reports, snapshots, scoped evidence, restore/audit/retention; re-test hides and suspended user policy.",
+    "after": [
+      "P7c"
+    ],
+    "ac": [
+      6,
+      18,
+      20,
+      21,
+      25,
+      26,
+      27,
+      28,
+      29,
+      32
+    ],
+    "ui": [
+      19,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43
+    ],
+    "risk": [
+      1,
+      2,
+      3,
+      7,
+      14,
+      15,
+      16,
+      17,
+      23
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9
+    ],
+    "tables": [
+      "reports",
+      "report_media",
+      "moderation_actions",
+      "users",
+      "posts",
+      "comments",
+      "stories",
+      "social_groups",
+      "pages",
+      "messages",
+      "media_assets",
+      "idempotency_keys"
+    ]
+  },
+  {
+    "id": "P9",
+    "phase": "P9",
+    "title": "Release",
+    "task": "Independent review and full required gates, clean-room, all evidence; never claim PASS from static tests.",
+    "after": [
+      "P8"
+    ],
+    "ac": [
+      "1-34"
+    ],
+    "ui": [
+      "1-44"
+    ],
+    "risk": [
+      "1-28"
+    ],
+    "rules": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "tables": []
+  }
+]

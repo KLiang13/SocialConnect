@@ -1,0 +1,70 @@
+SocialConnect v3 — actual packaging validation
+Static spec, generated contracts, context closure and starter drift checks:
+python3 tools/check_spec.py
+Static specification inventory: 14 features, 34 ACs, 10 phases, 105 REST routes, 28 tables, 3 project skills.
+PASS: file inventory, IDs, route uniqueness/DTO names, table dictionary/FK target names, ERD coverage, JSON/TOML and skill presence.
+NOT RUN: SQL execution, application implementation/build, integration, E2E, security and performance; these are Codex gates.
+python3 tools/check_contracts.py
+PASS JSON Schema grammar + positive/negative sample validation
+PASS 105 REST routes + 2 health, 68 schemas, 44 UI action categories, 28 fault/race scenarios; exact route coverage, references, CSRF/ledger headers, generator determinism.
+NOT RUN actual OpenAPI HTTP conformance, PostgreSQL, full application, security/performance or release checks.
+python3 tools/generate_starter.py --check
+PASS generated starter artifacts match canonical SQL, design tokens and route inventory
+python3 tools/test_context.py
+test_contract_ref_closure (__main__.ContextTests.test_contract_ref_closure) ... ok
+test_coverage_ids (__main__.ContextTests.test_coverage_ids) ... ok
+test_exact_partition (__main__.ContextTests.test_exact_partition) ... ok
+test_normative_guard (__main__.ContextTests.test_normative_guard) ... ok
+test_table_names (__main__.ContextTests.test_table_names) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.043s
+
+OK
+Go starter tests and vet/build:
+?   	socialconnect/cmd/server	[no test files]
+ok  	socialconnect/internal/platform/httpx	0.002s
+Shell parse:
+PASS
+Live loopback HTTP smoke from built Go executable: /healthz 200 {"status":"ok"}; /readyz 503 unavailable for all four not-yet-wired probes. Observed, not integration evidence.
+Original v2 comparison: after expanding shared error refs, all paths/operation objects, schemas and security schemes equal. 13 canonical files byte-identical (routes/coverage/WS/SQL/UI/risk + 01/02/03/06/07/08/11).
+YAML parsed using PyYAML; Docker Compose and CI execution not tested.
+OpenAPI bytes 602690 -> 359631 (40.3% smaller); Master prompt bytes 5426 -> 1784 (67.1% smaller). Single POST /posts scoped API 8937 bytes, P1 scoped API 24300 bytes. These are file/command output sizes, not measured token or quota reduction.
+Preflight (expected nonzero when Docker missing):
+{
+  "python3": {
+    "status": "AVAILABLE",
+    "version": "Python 3.13.5",
+    "exitCode": 0
+  },
+  "git": {
+    "status": "AVAILABLE",
+    "version": "git version 2.47.3",
+    "exitCode": 0
+  },
+  "node": {
+    "status": "AVAILABLE",
+    "version": "v22.16.0",
+    "exitCode": 0
+  },
+  "npm": {
+    "status": "AVAILABLE",
+    "version": "10.9.2",
+    "exitCode": 0
+  },
+  "go": {
+    "status": "AVAILABLE",
+    "version": "go version go1.23.2 linux/amd64",
+    "exitCode": 0
+  },
+  "docker": {
+    "status": "MISSING"
+  },
+  "compose": {
+    "status": "MISSING"
+  }
+}
+Readiness only: confirm Docker daemon, registry/network, writable repo, browser, real DB and ports in P0. Missing tools = BLOCKED, not test PASS.
+BLOCKED frontend dependency resolution: npm registry DNS EAI_AGAIN; package-lock absent; versions candidate only, not verified for availability/current advisories.
+BLOCKED real PostgreSQL migration/smoke, Compose, Redis/MinIO, Next build/browser, all feature AC and final release. P0 PARTIAL; no product release.
+Release evidence checker exit 1 (expected nonzero until evidence exists). Starter make verify exit 2 (expected blocked).

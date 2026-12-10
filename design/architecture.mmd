@@ -1,0 +1,23 @@
+flowchart LR
+  subgraph client ["Client"]
+    browser["Browser desktop/mobile"]
+  end
+  subgraph gateway ["Same-origin entry"]
+    proxy["Caddy reverse proxy"]
+  end
+  subgraph service ["Application"]
+    web["Next.js web"]
+    api["Go modular monolith + worker"]
+  end
+  subgraph datastore ["Persistence"]
+    pg["PostgreSQL"]
+    cache["Redis"]
+    media["MinIO private bucket"]
+  end
+  browser <-->|"HTTPS and WebSocket"| proxy
+  proxy -->|"Pages and assets"| web
+  proxy -->|"REST and WebSocket"| api
+  web -->|"SSR authorized reads"| api
+  api -->|"Transactions and outbox"| pg
+  api -->|"Rate limits and presence"| cache
+  api -->|"Authorized media IO"| media

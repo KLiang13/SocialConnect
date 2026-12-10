@@ -1,0 +1,12 @@
+:3000 {
+  @backend path /api/v1 /api/v1/* /ws /healthz /readyz
+  handle @backend {
+    reverse_proxy backend:8080 {
+      header_up X-SocialConnect-Client-IP {http.request.remote.host}
+    }
+  }
+  handle {
+    reverse_proxy frontend:3000
+  }
+  header -Server
+}

@@ -1,0 +1,106 @@
+method	path	phase	feature	request	response	rule
+GET	/auth/csrf	P1	F01	-	CsrfToken	public, origin policy
+POST	/auth/signup	P1	F01	Signup	Self	201, cookie, csrf, no verify claim
+POST	/auth/login	P1	F01	Login	Self	cookie, csrf, rate limit
+POST	/auth/logout	P1	F01	-	204	current session
+POST	/auth/logout-all	P1	F01	-	204	revoke all
+POST	/auth/password	P1	F01	PasswordChange	204	revoke all
+GET	/auth/sessions	P1	F01	cursor	Session[]	own only
+DELETE	/auth/sessions/:id	P1	F01	-	204	own, current clears cookie
+GET	/me	P1	F01	-	Self	active session
+PATCH	/me	P1	F02	ProfilePatch	Self	self
+GET	/users/:id	P1	F02	-	Profile	visible
+GET	/users/lookup	P1	F02	username	Profile	visible
+POST	/media	P1	F02	Upload	Media	201 private draft
+GET	/media/:id	P1	F02	Range?	binary	content authorization
+GET	/users/:id/friends	P2	F03	cursor	UserSummary[]	self or visible friends list; filtered
+GET	/friends/requests	P2	F03	direction,cursor	FriendRequest[]	own only
+GET	/friends/suggestions	P2	F03	cursor	UserSummary[]	eligible
+POST	/friends/requests/:peerId	P2	F03	-	FriendRequest	pending or existing
+DELETE	/friends/requests/:peerId	P2	F03	-	204	cancel outgoing or decline incoming
+PUT	/friends/:peerId	P2	F03	-	UserSummary	accept incoming, existing accepted idempotent
+DELETE	/friends/:peerId	P2	F03	-	204	unfriend
+PUT	/follows/:peerId	P2	F03	-	204	idempotent
+DELETE	/follows/:peerId	P2	F03	-	204	idempotent
+GET	/blocks	P2	F03	cursor	BlockedUser[]	own outgoing only minimal user summary
+PUT	/blocks/:peerId	P2	F03	-	204	block and remove relation
+DELETE	/blocks/:peerId	P2	F03	-	204	unblock own direction
+POST	/posts	P3	F04	PostCreate	Post	201 or 200 replay; actor context; share no media
+GET	/posts/:id	P3	F04	-	Post	canReadPost
+PATCH	/posts/:id	P3	F04	PostPatch	Post	owner or page manager; version
+DELETE	/posts/:id	P3	F04	-	204	owner or page manager
+GET	/users/:id/posts	P3	F04	cursor	Post[]	personal visible
+GET	/posts/:id/comments	P3	F05	cursor,moderation	Comment[]	root comments only
+GET	/comments/:id/replies	P3	F05	cursor,moderation	Comment[]	visible root
+POST	/posts/:id/comments	P3	F05	CommentCreate	Comment	201 interact
+PATCH	/comments/:id	P3	F05	CommentPatch	Comment	owner version
+DELETE	/comments/:id	P3	F05	-	204	owner
+PUT	/posts/:id/reaction	P3	F05	ReactionSet	Post	interact
+DELETE	/posts/:id/reaction	P3	F05	-	Post	interact
+PUT	/comments/:id/reaction	P3	F05	ReactionSet	Comment	interact
+DELETE	/comments/:id/reaction	P3	F05	-	Comment	interact
+PUT	/posts/:id/save	P3	F05	-	204	visible
+DELETE	/posts/:id/save	P3	F05	-	204	own even if hidden
+GET	/saved	P3	F05	cursor	Post[]	visible saved
+GET	/feed	P4	F06	mode,cursor	Post[]	eligible ranked/latest
+GET	/search	P4	F06	q,type,cursor	SearchResult[]	visibility before return
+GET	/notifications	P5	F07	cursor,unread	Notification[]	visible recipient
+GET	/notifications/unread-count	P5	F07	-	Count	visible recipient
+PUT	/notifications/:id/read	P5	F07	-	204	own
+PUT	/notifications/read-all	P5	F07	-	204	own
+GET	/conversations	P5	F08	cursor	Conversation[]	active membership
+POST	/conversations/direct	P5	F08	DirectCreate	Conversation	create or existing if eligible
+POST	/conversations/group	P5	F08	GroupChatCreate	Conversation	201 valid member set
+GET	/conversations/:id	P5	F08	-	Conversation	visible membership
+GET	/conversations/:id/messages	P5	F08	cursor,afterSeq	Message[]	join boundary, block
+POST	/conversations/:id/messages	P5	F08	MessageCreate	Message	201 or idempotent 200
+PUT	/conversations/:id/read	P5	F08	ReadCursor	Conversation	monotonic self
+GET	/conversations/:id/receipts	P5	F08	-	Receipt[]	visible members only
+POST	/conversations/:id/members	P5	F08	ChatMember	Conversation	group admin add
+PATCH	/conversations/:id/members/:userId	P5	F08	ChatRole	Conversation	group admin role
+DELETE	/conversations/:id/members/:userId	P5	F08	-	204	admin remove or self leave
+GET	/stories/tray	P6	F09	cursor	StoryTray[]	visible not expired
+POST	/stories	P6	F09	StoryCreate	Story	201
+GET	/stories/:id	P6	F09	-	Story	visible not expired
+DELETE	/stories/:id	P6	F09	-	204	owner
+PUT	/stories/:id/view	P6	F09	-	204	viewer nonowner idempotent
+GET	/stories/:id/viewers	P6	F09	cursor	UserSummary[]	owner before expiry
+GET	/groups	P7	F10	mine,cursor	GroupSummary[]	visible discovery
+POST	/groups	P7	F10	GroupCreate	Group	201 owner admin
+GET	/groups/:id	P7	F10	-	Group	visible metadata
+PATCH	/groups/:id	P7	F10	GroupPatch	Group	admin
+DELETE	/groups/:id	P7	F10	-	204	owner archive
+PUT	/groups/:id/membership	P7	F10	-	Group	public active or private pending
+DELETE	/groups/:id/membership	P7	F10	-	204	leave/cancel nonowner
+GET	/groups/:id/members	P7	F10	state,cursor	Member[]	active; pending/banned mod
+PUT	/groups/:id/requests/:userId	P7	F10	-	Member	approve mod/admin
+DELETE	/groups/:id/requests/:userId	P7	F10	-	204	decline mod/admin
+PATCH	/groups/:id/members/:userId	P7	F10	GroupRole	Member	admin nonowner
+DELETE	/groups/:id/members/:userId	P7	F10	-	204	remove allowed roles
+PUT	/groups/:id/bans/:userId	P7	F10	-	204	ban allowed roles
+DELETE	/groups/:id/bans/:userId	P7	F10	-	204	unban mod/admin
+GET	/groups/:id/posts	P7	F10	cursor,moderation	Post[]	group post visibility
+PUT	/groups/:id/posts/:postId/hide	P7	F10	-	204	group mod/admin
+DELETE	/groups/:id/posts/:postId/hide	P7	F10	-	204	group mod/admin, cannot reverse system hide
+PUT	/groups/:id/comments/:commentId/hide	P7	F10	-	204	group mod/admin
+DELETE	/groups/:id/comments/:commentId/hide	P7	F10	-	204	group mod/admin, cannot reverse system hide
+GET	/pages	P7	F11	mine,cursor	PageSummary[]	visible
+POST	/pages	P7	F11	PageCreate	Page	201 owner admin
+GET	/pages/:id	P7	F11	-	Page	visible
+PATCH	/pages/:id	P7	F11	PagePatch	Page	admin
+DELETE	/pages/:id	P7	F11	-	204	owner archive
+PUT	/pages/:id/follow	P7	F11	-	204	idempotent
+DELETE	/pages/:id/follow	P7	F11	-	204	idempotent
+GET	/pages/:id/members	P7	F11	cursor	Member[]	admin only
+POST	/pages/:id/members	P7	F11	PageMember	Member	admin
+PATCH	/pages/:id/members/:userId	P7	F11	PageRole	Member	admin nonowner
+DELETE	/pages/:id/members/:userId	P7	F11	-	204	admin nonowner
+GET	/pages/:id/posts	P7	F11	cursor	Post[]	visible page
+POST	/reports	P8	F12	ReportCreate	Report	201 or 200 replay; visible exact target, immutable evidence
+GET	/reports/mine	P8	F12	cursor	Report[]	own report status
+GET	/admin/reports	P8	F12	status,cursor	Report[]	admin only
+GET	/admin/reports/:id	P8	F12	-	AdminReport	admin narrowly scoped
+POST	/admin/reports/:id/resolve	P8	F12	ReportResolve	AdminReport	admin atomic
+POST	/admin/reports/:id/restore	P8	F12	Restore	AdminReport	admin only latest effective hide/suspend
+GET	/groups/:id/moderation/media/:mediaId	P7	F10	Range?	binary	exact active manager group attachment; no system hide/deleted
+GET	/admin/reports/:id/media/:mediaId	P8	F12	Range?	binary	admin exact report hold only

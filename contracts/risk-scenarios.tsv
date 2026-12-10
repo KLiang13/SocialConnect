@@ -1,0 +1,29 @@
+id	acceptance	setup_trigger	assertion
+R01	AC25	Two concurrent requests same Idempotency-Key and same payload; drop first HTTP response after commit	One result and ledger; retry 200, same id; one notification/outbox transition
+R02	AC25	Same key different normalized body/path; original object becomes inaccessible	409 mismatched; matching inaccessible replay 404/403, no cached private DTO
+R03	AC25	Inject failure before ledger insert or before commit	No created resource, ledger, attachment binding or outbox survives rollback
+R04	AC26	A and B friends; barrier before block vs direct send; execute both legal schedules	No send authorized after block; relation gone; no partial message/seq/notification
+R05	AC26	B reaction/comment/share vs A audience-only_me/delete	If mutation wins first it becomes invisible after revocation; if revoke wins deny; no leaked count
+R06	AC26	Group member publish or upload attach vs ban/remove; session revoke vs update	No post/attach accepted after invalidation; no partial media or state
+R07	AC26	Concurrent admin role/ban/removal and report resolution	Owner/last admin invariants; single resolution audit; no deadlock beyond bounded retries
+R08	AC27	A in two tabs; B opens friends-only post; A blocks B while response delayed	Old response ignored after generation change; next GET denied; UI removed after revalidation
+R09	AC27	Logout/login different user with pending GET/WS; navigate back/forward and reload	No previous user content or event, no shared SSR cache, auth generation isolation
+R10	AC27	Disconnect WS before access revoke then reconnect/focus/timer	Current view refetch hides content; no reliance on event delivery; no offline private cache
+R11	AC28	Storage upload success then DB failure and delete failure	No ready asset; orphan cleanup after age guard, not live upload; quota release/expiry
+R12	AC28	GC and attach same asset with barrier; crash after mark but before object delete	Only one legal outcome; tombstone retry idempotent; no live content deletion
+R13	AC28	Block/revoke/group leave/expire Story then GET media and Range guesses	404 before size/Content-Range; allowed request 206; invalid authorized 416
+R14	AC28	Report captures post/message attachment then owner deletes/GC due	Hold prevents object deletion; only exact admin report media URL works; expired hold cleanup
+R15	AC29	Report exact message; edit/delete post or profile after report; unrelated DM/media guess	Immutable snapshot, scoped media; admin no conversation bypass, reporter sees status only
+R16	AC29	Hide via report A, restore A, hide via report B, try restore A again	Old restore denied, monotonic audit action_seq; no delete/owner archive undo
+R17	AC29	Close report and advance clock 90d	Snapshot null, holds removed, audit/metadata remain, report media denied
+R18	AC30	Friend cancel/resend; accept/unfriend/refriend; reaction remove/re-add; group leave/rejoin	Old notification occurrences not visible, new ones unique; mark-all only visible
+R19	AC30	Outbox worker crash after dispatch before delivered_at; offline recipient	Duplicate eventId not duplicate state, reconnect authoritative DB, backlog retry
+R20	AC31	Group chat invitee pair blocked though both friends of creator; max-member concurrent add	Reject pairwise conflict; cannot exceed 20 structural active memberships
+R21	AC31	Member leave/rejoin; old message media and reply guess; hidden sender gaps	Join boundary strict, receipt intersection, unread only visible, no seq subtraction
+R22	AC31	Read future/nonvisible seq, older cursor, last structural admin suspended/leave	422 invalid future/hidden, older no-op, no role escalation, structural admin retained
+R23	AC32	Enumerate each route/DTO from OpenAPI; unknown fields and invalid UUID/cursor	Contract test actual response status/body and route matching; no unregistered or missing path
+R24	AC32	Keyboard/axe/200% zoom/320px; each UI inventory action as permitted and denied	No overflow, accessible labels/focus, no dead buttons, all actual side effects tested
+R25	AC33	Stop Redis in disposable stack, attempt write/search/ranked/health then restore	Fail closed 503, no partial write, ready returns correct state after recovery
+R26	AC33	Stop PostgreSQL/MinIO independently; restart app; test read/write/upload	No fake success, no leak; readiness 503; data intact after recovery
+R27	AC33	Migration fresh and second apply; backup+restore in distinct test project	No destructive repeat; rows and media coherent; actual smoke from restored stack
+R28	AC34	Clean checkout, locked packages, fresh test volumes, seed twice, all commands	All actual required commands exit 0; every route/UI/AC evidence, no severe open bug

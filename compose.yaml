@@ -1,0 +1,87 @@
+# Candidate image versions: must verify and update against registry/advisories in P0.
+services:
+  postgres:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_USER: socialconnect
+      POSTGRES_DB: socialconnect
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make setup}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U socialconnect -d socialconnect"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4.7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  minio:
+    image: socialconnect-minio:p0-7aac2a2c5b7c
+    build: ./infra/minio
+    pull_policy: never
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?run make setup}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?run make setup}
+    volumes:
+      - media:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: postgres:16.11-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: socialconnect
+      PGDATABASE: socialconnect
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run make setup}
+    volumes:
+      - ./backend/migrations:/migrations:ro
+      - ./infra/migrate.sh:/migrate.sh:ro
+    entrypoint: ["/bin/sh", "/migrate.sh"]
+    restart: "no"
+  backend:
+    build: ./backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      LISTEN_ADDR: 0.0.0.0:8080
+      PUBLIC_ORIGIN: http://localhost:3000
+      TRUST_CADDY_CLIENT_IP: 'true'
+      DATABASE_URL: postgresql://socialconnect:${POSTGRES_PASSWORD}@postgres:5432/socialconnect?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET: socialconnect-private
+      SESSION_HMAC_KEY: ${SESSION_HMAC_KEY:?run make setup}
+  frontend:
+    build: ./frontend
+    environment:
+      INTERNAL_API_ORIGIN: http://backend:8080
+  caddy:
+    image: caddy:2.10.2-alpine
+    depends_on: [backend, frontend]
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+volumes:
+  pgdata:
+  media:
