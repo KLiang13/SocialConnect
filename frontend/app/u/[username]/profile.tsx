@@ -30,6 +30,15 @@ export default function ProfileView({ username }: { username: string }) {
     finally { setBusy(false); }
   }
   const relationship = profile?.relationship;
+  async function openChat(peerId: string) {
+    setBusy(true); setError('');
+    try {
+      const { data } = await request<{ data: { id: string } }>('/conversations/direct', 'POST', { peerId });
+      window.location.assign('/messages/' + encodeURIComponent(data.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể mở cuộc trò chuyện.');
+    } finally { setBusy(false); }
+  }
   return <main className="starter"><section className="starter-card">
     <Link href="/">SocialConnect</Link>
     {error && <p role="alert">{error}</p>}
@@ -39,6 +48,7 @@ export default function ProfileView({ username }: { username: string }) {
       <h1>{profile.displayName}</h1><p>@{profile.username}</p>
       {profile.bio && <p>{profile.bio}</p>}{profile.city && <p>{profile.city}</p>}
       {relationship && relationship.state !== 'self' && <div className="edge-controls">
+        {relationship.state === 'friend' && <button type="button" disabled={busy} onClick={() => void openChat(profile.id)}>Nhắn tin</button>}
         {relationship.state === 'none' && <button type="button" disabled={busy} onClick={() => void action('/friends/requests/' + profile.id, 'POST')}>Kết bạn</button>}
         {relationship.state === 'incoming' && <button type="button" disabled={busy} onClick={() => void action('/friends/' + profile.id, 'PUT')}>Chấp nhận</button>}
         {(relationship.state === 'outgoing' || relationship.state === 'incoming') && <button type="button" disabled={busy}

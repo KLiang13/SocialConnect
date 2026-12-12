@@ -32,7 +32,6 @@ func main() {
 			tokens, tokenErr := identity.NewTokens([]byte(os.Getenv("SESSION_HMAC_KEY")))
 			if origin := os.Getenv("PUBLIC_ORIGIN"); tokenErr == nil && origin != "" {
 				identity.RegisterCSRF(mux, pool, tokens, origin)
-				identity.RegisterRealtime(mux, pool, tokens, origin, hub)
 				var limiter *redis.Client
 				if redisURL := os.Getenv("REDIS_URL"); redisURL != "" {
 					if options, err := redis.ParseURL(redisURL); err == nil {
@@ -42,6 +41,7 @@ func main() {
 						defer limiter.Close()
 					}
 				}
+				identity.RegisterRealtime(mux, pool, limiter, tokens, origin, hub)
 				store, bucket := deps.MediaStore()
 				identity.RegisterAccounts(mux, pool, limiter, tokens, origin, os.Getenv("TRUST_CADDY_CLIENT_IP") == "true", store, bucket)
 			}

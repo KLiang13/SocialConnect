@@ -1,22 +1,22 @@
 # Progress — v3 starter (implementation incomplete)
 
-Status: P0 PARTIAL, all feature AC NOT RUN. Contract/static checks and local Go starter tests run during packaging; see `tools/v3-validation.txt`. No PostgreSQL/Compose or Next.js runtime verified. Docker absent and npm registry DNS unavailable in packaging environment. No lockfile generated; dependency and image versions are candidates only. Backend liveness is implemented; readiness intentionally unavailable until real probes wired. No business API implemented.
+Status: implementation ongoing, release acceptance incomplete. Historical sections record earlier runtime evidence. Resumed from GitHub commit 9d9c463 on 2026-12-12.
 
 | Slice | Status | Next task |
 |---|---|---|
 | P0 | FOUNDATION VERIFIED | Scoped object-store credentials and full release verification remain |
 | P1 | CORE VERIFIED | All 14 handlers and core UI tested; extended media lifecycle and acceptance coverage remain |
 | P2 | CORE VERIFIED | All 12 handlers and core UI tested; cross-tab and full race acceptance remain |
-| P3 | IN PROGRESS | Personal posts, lists and bookmarks verified; comments, replies, reactions and shares remain |
-| P4 | NOT STARTED | Feed/search |
-| P5a | NOT STARTED | Notifications and WS base |
-| P5b | NOT STARTED | Direct chat |
-| P5c | NOT STARTED | Group chat |
-| P6 | NOT STARTED | Stories |
-| P7a | NOT STARTED | Group foundation |
-| P7b | NOT STARTED | Group moderation |
-| P7c | NOT STARTED | Pages |
-| P8 | NOT STARTED | Reports/moderation |
+| P3 | CORE VERIFIED | Community publication and race coverage remain |
+| P4 | CORE VERIFIED | Group/page discovery coverage remains |
+| P5a | CORE VERIFIED | Complete access invalidation and session-boundary coverage |
+| P5b | CORE VERIFIED | Direct workflow and live typing/online passed in two contexts on pinned Compose |
+| P5c | CORE VERIFIED | Group browser workflow passed in three contexts on pinned Compose |
+| P6 | CORE VERIFIED | Browser and real HTTP Stories checks passed on pinned Compose |
+| P7a | BACKEND CODE PRESENT | Group foundation |
+| P7b | BACKEND CODE PRESENT | Group moderation |
+| P7c | BACKEND CODE PRESENT | Pages |
+| P8 | BACKEND CODE PRESENT | Reports/moderation |
 | P9 | NOT STARTED | All real release gates |
 
 ## Update after each slice
@@ -116,3 +116,34 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 ## P6 Stories checkpoint
 - Implemented all six Story handlers: audience-aware tray, create ledger, expiry, private attachment and idempotent view receipts.
 - PASS disposable Compose HTTP: draft media attach, visibility, owner view list/count, one receipt per viewer, revoked access on block, and immediate expiry using an isolated DB-only clock fixture. Story UI/browser coverage remains outstanding.
+
+## P5b frontend resume — 2026-12-12
+
+- Added the inbox, conversation route, direct entry from a friend profile, history, text/media sends with stable retry ID, replies, and read receipts. Existing WebSocket events trigger revalidation. Added send/reply steps to the existing two-context Playwright runner.
+- PASS (exit 0): locked npm ci, frontend typecheck and production build, browser runner syntax, static specification and JSON Schema checks, generated starter check and five Context Builder tests.
+- BLOCKED: Docker Desktop Linux Engine pipe was unavailable. The new browser flow and runtime privacy/reconnect behavior were not verified in this checkout.
+- Resume on a disposable Compose stack with node tools/identity_social_browser_e2e.cjs http://localhost:3000 --disposable. Verify send/reply/block before completing typing, presence and the remaining P5b controls.
+
+## P5b realtime resume — 2026-12-12
+
+- Restored Docker Desktop Linux Engine 28.5.1 and built the frontend and Go backend images for the isolated Compose project sc-v3-p5. No application data was deleted.
+- Added authenticated WebSocket commands for typing and presence. Redis holds typing for 5 seconds and online activity for 60 seconds. PostgreSQL rechecks current membership, friendship, blocks and session visibility before emitting signals. The conversation UI subscribes and clears signals on access changes.
+- PASS: go test ./... in Go 1.26.11 container, frontend TypeScript, Docker frontend production build and Playwright runner syntax. Go evidence: artifacts/verification/p5b-go.log.
+- P5b remains IN PROGRESS. The two-context Playwright runner has assertions for online, typing, expiry, send/reply and revocation after block. The pinned MinIO source build was stopped when Windows C: approached exhaustion; attempted a disposable Compose run with the earlier local MinIO image as a runtime-only fallback. Exact pinned-image/browser verification remains pending.
+- Resume by freeing space for Docker Desktop on C:, rebuilding sc-v3-p5, then running tools/identity_social_browser_e2e.cjs on localhost:3000 with two isolated browser contexts. Keep P5c and subsequent UI slices behind the P5b runtime gate.
+- Final probe: localhost:3000/readyz timed out; C: had about 9 MB free. Playwright did not reach browser execution. No new runtime gate was marked PASS.
+
+## Docker recovery and P5b/P5c — 2026-12-12
+
+- Force-stopped and relaunched Docker Desktop after the stalled engine recovered disk space. Normalized shell/SQL checkout files to LF to fix Linux migration startup under Windows Git. Migration replay confirmed the original checksum and isolated SQL smoke passed. Added SOCIALCONNECT_PORT for tests when 3000 is occupied.
+- A real browser regression exposed the cloned outbox decoder binding notificationId to the wrong JSON field. Corrected the decoder and confirmed the full two-context suite passed on a new isolated project with the existing MinIO image. Evidence: p5b-browser-clean.log and p5b-schema.log.
+- The pinned MinIO image built successfully on retry. An older test volume from the fallback image was not writable by the pinned non-root process. Left the old volume intact and started a clean project for pinned-image regression.
+- P5c now has group creation, permitted role changes, add/remove and leave controls. Scope is still P5c until its three-context group test passes.
+
+## Verified P5b/P5c and Stories UI — 2026-12-12
+
+- PASS on a fresh pinned Compose stack: p5b-browser-pinned.log (two Chromium contexts, direct send/reply, online, typing and revocation after block). Before that, a runtime regression caught incorrect notificationId decoding in the original outbox; the corrected decoder passed the same browser suite.
+- PASS on a fresh pinned Compose stack: p5c-browser-retest.log (three contexts, group creation, last-admin controls, promotion, removal/re-add, join boundary and leave). Group member details now stay open across authorized realtime refresh.
+- P6 adds the home story tray and composer plus the dedicated viewer, progress and pause, user-authorized media, view receipts, owner viewer list and delete. PASS: Docker build and p6-browser.log (friend audience, outsider denial, image, pause, view count and role restrictions, live revocation on delete).
+- PASS: p6-http.log verified story ledger replay, tray, idempotent receipts, blocked media and expiry on a separate fresh Compose database.
+- Next slice: P7a Groups. Run tools/context.py --slice P7a --view summary and check the existing backend and HTTP suite before implementing the remaining UI. Full release AC01–AC34 and P9 gates remain open.

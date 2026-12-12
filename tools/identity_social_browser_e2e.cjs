@@ -1,6 +1,8 @@
 /* Run with Playwright available to Node and a fresh loopback Compose stack. */
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
+const { mkdirSync } = require('node:fs');
+const { join } = require('node:path');
 const { chromium } = require('playwright');
 
 const origin = process.argv[2];
@@ -21,7 +23,7 @@ async function signup(page, name) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_BROWSER_CHANNEL || undefined, args: ['--no-sandbox'] });
   try {
     const alpha = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const beta = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -64,8 +66,35 @@ async function signup(page, name) {
     await a.getByText('Danh sách trống.').waitFor();
     await b.reload();
     await b.getByRole('button', { name: 'Hủy kết bạn' }).waitFor();
+    await b.getByRole('button', { name: 'Nhắn tin', exact: true }).click();
+    await b.waitForURL('**/messages/*');
+    const thread = b.url();
+    await a.goto(origin + '/messages');
+    await a.getByRole('button', { name: 'Tin nhắn mới', exact: true }).click();
+    await a.getByRole('region', { name: 'Chọn bạn bè' }).getByRole('button', { name: 'Bạn B', exact: true }).click();
+    await a.getByLabel('Nội dung tin nhắn').waitFor();
+    assert.equal(a.url(), thread);
+    await a.getByText('Bạn B đang online', { exact: true }).waitFor();
+    await b.getByLabel('Nội dung tin nhắn').fill('Tin nhắn thử nghiệm');
+    await a.getByText('Bạn B đang nhập…', { exact: true }).waitFor();
+    await b.getByRole('button', { name: 'Gửi', exact: true }).click();
+    const message = a.getByRole('listitem').filter({ hasText: 'Tin nhắn thử nghiệm' });
+    await message.waitFor();
+    await a.getByText('Bạn B đang nhập…', { exact: true }).waitFor({ state: 'hidden', timeout: 6500 });
+    await message.getByRole('button', { name: 'Trả lời' }).click();
+    await a.getByLabel('Nội dung tin nhắn').fill('Phản hồi thử nghiệm');
+    await a.getByRole('button', { name: 'Gửi', exact: true }).click();
+    await b.getByText('Phản hồi thử nghiệm', { exact: true }).waitFor();
+    const dir = process.env.SOCIALCONNECT_SCREENSHOTS || join(__dirname, '..', 'artifacts', 'verification', 'p5b-browser');
+    mkdirSync(dir, { recursive: true });
+    await a.screenshot({ path: join(dir, 'chat-mobile.png') });
+    await b.screenshot({ path: join(dir, 'chat-desktop.png') });
+    await b.goto(origin + '/u/' + aName);
     await b.getByRole('button', { name: 'Chặn', exact: true }).click();
     await b.waitForURL('**/friends');
+    await a.getByRole('heading', { name: 'Bạn B', exact: true }).waitFor({ state: 'hidden' });
+    await a.getByText('Bạn B đang online', { exact: true }).waitFor({ state: 'hidden' });
+    console.log('PASS direct messaging, reply, online/typing signals and access removal across two contexts');
     await b.getByRole('button', { name: 'Đã chặn', exact: true }).click();
     await b.getByRole('button', { name: 'Bỏ chặn' }).waitFor();
     const gone = await a.request.get(origin + '/api/v1/users/lookup?username=' + aName);

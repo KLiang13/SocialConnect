@@ -72,6 +72,11 @@ func (h *Hub) publish(recipient string, event Event) {
 	}
 }
 
+// Typing queues an ephemeral event. The socket rechecks authorization before emission.
+func (h *Hub) Typing(recipient string, raw []byte) {
+	h.publish(recipient, Event{Type: "typing.changed", EventID: uuid.NewString(), Raw: raw})
+}
+
 type ContentPolicy func(context.Context, pgx.Tx, uuid.UUID, string) (bool, error)
 
 type ChatPolicy func(context.Context, pgx.Tx, string, string, []byte) (map[string]string, bool, error)
@@ -94,9 +99,7 @@ func (h *Hub) dispatch(ctx context.Context, tx pgx.Tx, msg Message, content Cont
 		return errors.New("unsupported event")
 	}
 	var payload struct {
-		NotificationID string
-		Raw            []byte
-		Data           map[string]string `json:"notificationId"`
+		NotificationID string `json:"notificationId"`
 	}
 	if json.Unmarshal(msg.Payload, &payload) != nil {
 		return errors.New("bad event payload")

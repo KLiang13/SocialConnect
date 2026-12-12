@@ -11,10 +11,11 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"socialconnect/internal/platform/outbox"
 )
 
-func RegisterRealtime(mux *http.ServeMux, db *pgxpool.Pool, tokens Tokens, origin string, hub *outbox.Hub) {
+func RegisterRealtime(mux *http.ServeMux, db *pgxpool.Pool, cache *redis.Client, tokens Tokens, origin string, hub *outbox.Hub) {
 	mux.HandleFunc("GET /ws", func(w http.ResponseWriter, r *http.Request) {
 		prepare(w)
 		if r.URL.RawQuery != "" {
@@ -56,16 +57,26 @@ func RegisterRealtime(mux *http.ServeMux, db *pgxpool.Pool, tokens Tokens, origi
 		_ = socket.SetReadDeadline(time.Now().Add(60 * time.Second))
 		socket.SetPongHandler(func(string) error { return socket.SetReadDeadline(time.Now().Add(60 * time.Second)) })
 		closed := make(chan struct{})
+		commands := make(chan liveCommand, 8)
 		go func() {
 			defer close(closed)
 			for {
-				// P5a consumes protocol control frames. Chat commands are wired with the chat slices.
-				if _, _, err := socket.ReadMessage(); err != nil {
+				kind, data, err := socket.ReadMessage()
+				if err != nil {
 					return
+				}
+				if kind == websocket.TextMessage {
+					if command, ok := parseLiveCommand(data); ok {
+						select {
+						case commands <- command:
+						default:
+							return
+						}
+					}
 				}
 			}
 		}()
-		write := func(kind, id string, payload map[string]string) error {
+		write := func(kind, id string, payload any) error {
 			_ = socket.SetWriteDeadline(time.Now().Add(3 * time.Second))
 			return socket.WriteJSON(map[string]any{"type": kind, "eventId": id, "at": time.Now().UTC(), "data": payload})
 		}
@@ -78,12 +89,55 @@ func RegisterRealtime(mux *http.ServeMux, db *pgxpool.Pool, tokens Tokens, origi
 		}
 		heartbeat := time.NewTicker(25 * time.Second)
 		defer heartbeat.Stop()
+		presenceTick := time.NewTicker(5 * time.Second)
+		defer presenceTick.Stop()
+		var watched []uuid.UUID
+		sentPresence := make(map[uuid.UUID]bool)
+		touchPresence(r.Context(), cache, viewer)
+		sendPresence := func() bool {
+			if len(watched) == 0 || cache == nil {
+				return true
+			}
+			ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+			defer cancel()
+			current := visiblePresence(ctx, db, cache, digest, watched)
+			for id, online := range current {
+				if old, exists := sentPresence[id]; !exists || old != online {
+					if write("presence.changed", uuid.NewString(), map[string]any{"userId": id, "online": online}) != nil {
+						return false
+					}
+				}
+			}
+			sentPresence = current
+			return true
+		}
 		for {
 			select {
 			case <-closed:
 				return
 			case <-r.Context().Done():
 				return
+			case command := <-commands:
+				ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+				ok := valid(ctx)
+				if ok && command.kind == "typing.set" {
+					publishTyping(ctx, db, cache, hub, digest, viewer, command)
+				}
+				cancel()
+				if !ok {
+					_ = write("session.revoked", uuid.NewString(), map[string]string{})
+					return
+				}
+				if command.kind == "presence.subscribe" {
+					watched, sentPresence = command.users, make(map[uuid.UUID]bool)
+					if !sendPresence() {
+						return
+					}
+				}
+			case <-presenceTick.C:
+				if !sendPresence() {
+					return
+				}
 			case <-heartbeat.C:
 				ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 				ok := valid(ctx)
@@ -92,6 +146,7 @@ func RegisterRealtime(mux *http.ServeMux, db *pgxpool.Pool, tokens Tokens, origi
 					_ = write("session.revoked", uuid.NewString(), map[string]string{})
 					return
 				}
+				touchPresence(r.Context(), cache, viewer)
 				if socket.WriteControl(websocket.PingMessage, nil, time.Now().Add(3*time.Second)) != nil {
 					return
 				}
@@ -107,6 +162,18 @@ func RegisterRealtime(mux *http.ServeMux, db *pgxpool.Pool, tokens Tokens, origi
 					return
 				}
 				payload := map[string]string{}
+				if event.Type == "typing.changed" {
+					update := liveTyping(ctx, db, cache, digest, event.Raw)
+					cancel()
+					if update != nil && write(event.Type, event.EventID, update) != nil {
+						return
+					}
+					continue
+				}
+				if event.Type == "access.changed" {
+					// The client must rebuild its subscriptions from freshly authorized data.
+					watched, sentPresence = nil, make(map[uuid.UUID]bool)
+				}
 				if event.Type == "notification.changed" {
 					id, err := uuid.Parse(event.NotificationID)
 					if err != nil {

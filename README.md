@@ -13,7 +13,7 @@ Facebook-inspired social web application specification + starter (Next.js/TypeSc
 - `make spec`: static spec/contract checks, context unit tests, migration/tokens drift and API route inventory checks. Install `jsonschema` 4.x in a trusted Python environment first if missing.
 - `make test`: Go starter tests only; must expand as slices are implemented.
 - `make setup`: generate `.env` locally (preserves existing file) and install via `npm ci` only when a lockfile exists. In P0 verify candidate dependency/image versions against registry/advisories, choose compatible exact versions, then generate and review `frontend/package-lock.json` (e.g. `cd frontend && npm install --package-lock-only`), before running setup.
-- `make up`: Compose build/start, after setup and approved dependencies; environment was unavailable during packaging. Bind only loopback 3000. `make migrate` runs non-destructive versioned baseline; `make down` preserves volumes. Do not run against production/existing untracked DB.
+- `make up`: Compose build/start after setup. Binds only to loopback, on port 3000 by default. If that port is occupied, set `SOCIALCONNECT_PORT` before starting Compose and browse to `http://localhost` on the chosen port. `make migrate` runs the versioned baseline; `make down` preserves volumes.
 - `make integration/contract/fault/e2e/benchmark/seed/verify` are explicit fail-closed placeholders until implemented by Codex. A failure is not a passed feature. Read `docs/08-ACCEPTANCE.md` for command obligations.
 
 ## Source map

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Feed from './posts/feed';
+import StoryTray from './stories/tray';
 
 type Profile = { displayName: string; username: string };
 
@@ -53,8 +54,8 @@ export default function Home() {
     {loading ? <p role="status">Đang tải…</p> : profile
       ? <><h1>Xin chào, {profile.displayName}</h1><p>@{profile.username}</p>
         <p><Link href={"/u/" + profile.username}>Hồ sơ</Link> · <Link href="/settings">Cài đặt</Link> · <Link href="/friends">Kết nối</Link></p>
-        <p><Link href="/posts/new">Tạo bài viết</Link> · <Link href="/saved">Bài viết đã lưu</Link> · <Link href="/search">Tìm kiếm</Link> · <Link href="/notifications">Thông báo</Link></p>
-        <button type="button" disabled={busy} onClick={logout}>Đăng xuất</button><Feed /></>
+        <p><Link href="/posts/new">Tạo bài viết</Link> · <Link href="/saved">Bài viết đã lưu</Link> · <Link href="/search">Tìm kiếm</Link> · <Link href="/notifications">Thông báo</Link> · <Link href="/messages">Tin nhắn</Link></p>
+        <button type="button" disabled={busy} onClick={logout}>Đăng xuất</button><StoryTray /><Feed /></>
       : <><h1>Chào mừng bạn</h1><p><Link href="/login">Đăng nhập</Link> · <Link href="/register">Tạo tài khoản</Link></p></>}
     {error && <p role="alert">{error}</p>}
   </section></main>;

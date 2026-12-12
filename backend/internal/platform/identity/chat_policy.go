@@ -46,6 +46,9 @@ func visibleLatest() string {
 const chatAdminCount = `(SELECT count(*) FROM conversation_members admins
 	WHERE admins.conversation_id=c.id AND admins.left_at IS NULL AND admins.role='admin')`
 
+const chatMemberCount = `(SELECT count(*) FROM conversation_members active
+	WHERE active.conversation_id=c.id AND active.left_at IS NULL)`
+
 func chatDetail(ctx context.Context, tx pgx.Tx, viewer, id uuid.UUID) (json.RawMessage, error) {
 	var body json.RawMessage
 	sql := `SELECT jsonb_build_object(
@@ -53,13 +56,15 @@ func chatDetail(ctx context.Context, tx pgx.Tx, viewer, id uuid.UUID) (json.RawM
 		'members',COALESCE((SELECT jsonb_agg(jsonb_build_object('user',` + chatSummaryUser("u") + `,'role',m.role,
 			'permissions',jsonb_build_object(
 				'canRemove',c.kind='group' AND mine.role='admin' AND u.id<>v.id AND (m.role<>'admin' OR ` + chatAdminCount + `>1),
-				'canChangeRole',c.kind='group' AND mine.role='admin')) ORDER BY m.joined_at,u.id)
+				'canChangeRole',c.kind='group' AND mine.role='admin' AND (m.role<>'admin' OR ` + chatAdminCount + `>1))) ORDER BY m.joined_at,u.id)
 			FROM conversation_members m JOIN users u ON u.id=m.user_id
 			WHERE m.conversation_id=c.id AND m.left_at IS NULL AND ` + profileVisible + `),'[]'::jsonb),
 		'myRole',mine.role,'unreadCount',(SELECT count(*) FROM messages m WHERE m.conversation_id=c.id
 			AND m.sender_id<>v.id AND m.seq>mine.last_read_seq AND ` + chatMessageVisible("m") + `),
 		'lastMessage',CASE WHEN latest.id IS NOT NULL THEN ` + chatPreview("latest") + ` END,
-		'canSend',` + chatCanSend + `,'canAddMembers',false,'canLeave',false,
+		'canSend',` + chatCanSend + `,
+		'canAddMembers',c.kind='group' AND mine.role='admin' AND ` + chatMemberCount + `<20,
+		'canLeave',c.kind='group' AND (mine.role<>'admin' OR ` + chatAdminCount + `>1 OR ` + chatMemberCount + `=1),
 		'lastReadSeq',mine.last_read_seq::text,'updatedAt',coalesce(latest.created_at,c.created_at)
 	) FROM ` + chatViewer + visibleLatest() + "WHERE c.id=$2 AND " + chatVisible
 	err := tx.QueryRow(ctx, sql, viewer, id).Scan(&body)
