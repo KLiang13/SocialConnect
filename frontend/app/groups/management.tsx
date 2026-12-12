@@ -1,37 +1,39 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { request } from '../identity/api';
 import PostCard, { type Post } from '../posts/card';
 
-type State = 'pending' | 'active' | 'banned' | 'posts';
+export type ManagementTab = 'pending' | 'active' | 'banned' | 'posts';
 type Member = { user: { id: string; displayName: string }; role: string; permissions: {
   canRemove: boolean; canChangeRole: boolean; canApprove: boolean; canBan: boolean; canUnban: boolean;
 } };
 type ModPost = Post & { groupHidden: boolean };
 type Page = { data: (Member | ModPost)[]; page: { nextCursor: string | null } };
 type Comment = { id: string; body: string; author: { displayName: string }; groupHidden: boolean; replyCount: number };
-const tabs: { id: State; label: string }[] = [
+const tabs: { id: ManagementTab; label: string }[] = [
   { id: 'pending', label: 'Yêu cầu tham gia' }, { id: 'active', label: 'Quản lý thành viên' },
   { id: 'banned', label: 'Danh sách bị cấm' }, { id: 'posts', label: 'Kiểm duyệt bài viết' },
 ];
 
-export default function GroupManagement({ group, refresh }: {
+export default function GroupManagement({ group, refresh, tab, onTabChange }: {
   group: { id: string; name: string; description: string; permissions: { canEdit: boolean; canArchive: boolean } };
   refresh: () => void;
+  tab?: ManagementTab;
+  onTabChange: (tab: ManagementTab) => void;
 }) {
   const base = '/groups/' + encodeURIComponent(group.id);
-  const [tab, setTab] = useState<State>();
+
   const [page, setPage] = useState<Page>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [archive, confirmArchive] = useState(false);
   const call = useRef(0);
 
-  async function load(state: State, cursor?: string) {
+  const load = useCallback(async (state: ManagementTab, cursor?: string) => {
     const current = ++call.current;
     const path = state === 'posts' ? '/posts?moderation=true' : '/members?state=' + state;
-    setTab(state);
+    setError('');
     if (!cursor) setPage(undefined);
     try {
       const next = await request<Page>(base + path + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
@@ -39,7 +41,8 @@ export default function GroupManagement({ group, refresh }: {
     } catch (e) {
       if (current === call.current) setError(e instanceof Error ? e.message : 'Không thể tải nội dung quản trị.');
     }
-  }
+  }, [base]);
+  useEffect(() => { if (tab) void load(tab); }, [load, tab]);
 
   async function mutate(path: string, method: string, body?: object) {
     if (busy) return;
@@ -74,7 +77,7 @@ export default function GroupManagement({ group, refresh }: {
         <button onClick={() => confirmArchive(false)}>Hủy</button></p>
       : <button onClick={() => confirmArchive(true)}>Lưu trữ nhóm</button>)}
     <div className="edge-controls">{tabs.map(item => <button key={item.id} type="button" disabled={busy}
-      aria-pressed={tab === item.id} onClick={() => { setError(''); void load(item.id); }}>{item.label}</button>)}</div>
+      aria-pressed={tab === item.id} onClick={() => { if (tab === item.id) void load(item.id); else onTabChange(item.id); }}>{item.label}</button>)}</div>
     {tab && !page && !error && <p role="status">Đang tải…</p>}
     {page?.data.length === 0 && <p>Không có mục nào.</p>}
     <ul className="edge-list">{page?.data.map(item => {

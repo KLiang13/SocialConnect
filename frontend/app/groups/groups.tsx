@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ApiError, request } from '../identity/api';
 import { useLiveAccess } from '../identity/live';
 import PostCard, { type Post } from '../posts/card';
-import GroupManagement from './management';
+import GroupManagement, { type ManagementTab } from './management';
 import ReportButton from '../reports/report-button';
 
 type Summary = { id: string; name: string; visibility: 'public' | 'private'; membershipState: 'pending' | 'active' | null };
@@ -19,6 +19,7 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : '
 
 export default function Groups({ id }: { id?: string }) {
   const [mine, setMine] = useState(false);
+  const [managementTab, setManagementTab] = useState<ManagementTab>();
   const [groups, setGroups] = useState<Page<Summary>>();
   const [group, setGroup] = useState<Group>();
   const [posts, setPosts] = useState<Page<Post>>();
@@ -133,7 +134,7 @@ export default function Groups({ id }: { id?: string }) {
         {group.membershipState === 'pending' ? 'Hủy yêu cầu' : 'Rời nhóm'}
       </button>}
       {group.membershipState === 'pending' && <p>Đang chờ quản trị viên duyệt.</p>}
-      {group.permissions.canModerate && <GroupManagement group={group} refresh={() => void reload()} />}
+      {group.permissions.canModerate && <GroupManagement group={group} tab={managementTab} onTabChange={setManagementTab} refresh={() => void reload()} />}
       {group.permissions.canPost && <form className="identity-form" onSubmit={event => {
         event.preventDefault();
         if (body.trim()) void mutate('/posts', 'POST', { body: body.trim(), groupId: id, audience: 'group' });

@@ -177,3 +177,4 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 
 - Added isolated Compose runners for make integration and make e2e. The focused Pages and Reports browser run passed.
 - Release checker exited 1 with missing route, UI, acceptance and risk evidence ledgers. Full release acceptance remains open, including fault, benchmark and clean-room verification.
+- Browser regression browser-e64251021f passed Identity/Social, Group Chat, Stories, Pages and Reports. Groups exposed a PostgreSQL socket-only startup probe and a moderation tab reset on live access refresh. Fixed the TCP health probe and preserved the selected tab while refetching authorized data. The fresh Groups rerun browser-fe48a3abd6 passed including cleanup.
