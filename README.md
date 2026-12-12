@@ -1,20 +1,57 @@
-# SocialConnect v3 — Token-optimized delivery kit
+# SocialConnect
 
-Facebook-inspired social web application specification + starter (Next.js/TypeScript + Go + PostgreSQL/Redis/private MinIO + Caddy). **Not a completed app.** All 14 features, 105 business routes, 28 domain tables, 44 UI groups, 28 risk scenarios and AC01–AC34 retained. This revision changes delivery, not the scope or the business rules.
+SocialConnect is a social networking web application with user profiles, friendships, a feed, messaging, stories, groups, Pages, and content reporting. The application runs locally with Docker Compose. See [delivery progress](docs/PROGRESS.md) for verified workflows and open release gates.
 
-## Start with Codex
-1. Extract the ZIP into a **new** folder, open its `SocialConnect` root in Codex. For an existing implementation, merge consciously using Git; never blindly replace source or data.
-2. Check Python 3.11+, Go, Node/npm, Docker Compose, Git, and GNU Make (Windows: WSL2 or equivalent). Run `python tools/preflight.py`, `make spec`. See `docs/13-DELIVERY-V3.md`. Optional MCP requires user-approved setup, not a build dependency.
-3. Copy the one-shot block in `MASTER_PROMPT.md` into Codex. Start with a budget-conscious model, not necessarily the most expensive; leave the agent free to use targeted tests and checkpoints. Model availability/limits vary by account. No guarantee one session fits full scope.
-4. `python tools/context.py --list` lists slices; `python tools/context.py --slice P1 --view summary` is the quick orientation. Use focused views or `--route GET /auth/csrf`. Read source only as needed; do not load every view at once.
-5. If interrupted, use the resume block. `docs/PROGRESS.md` is the checkpoint; P0 remains incomplete until real infrastructure/Next build are tested.
+## Run locally
 
-## Starter commands (not full release yet)
-- `make spec`: static spec/contract checks, context unit tests, migration/tokens drift and API route inventory checks. Install `jsonschema` 4.x in a trusted Python environment first if missing.
-- `make test`: Go starter tests only; must expand as slices are implemented.
-- `make setup`: generate `.env` locally (preserves existing file) and install via `npm ci` only when a lockfile exists. In P0 verify candidate dependency/image versions against registry/advisories, choose compatible exact versions, then generate and review `frontend/package-lock.json` (e.g. `cd frontend && npm install --package-lock-only`), before running setup.
-- `make up`: Compose build/start after setup. Binds only to loopback, on port 3000 by default. If that port is occupied, set `SOCIALCONNECT_PORT` before starting Compose and browse to `http://localhost` on the chosen port. `make migrate` runs the versioned baseline; `make down` preserves volumes.
-- `make integration/contract/fault/e2e/benchmark/seed/verify` are explicit fail-closed placeholders until implemented by Codex. A failure is not a passed feature. Read `docs/08-ACCEPTANCE.md` for command obligations.
+Install Git, Docker with Compose v2, and Python 3.11 or later. Start Docker, then run these commands from the repository root:
 
-## Source map
-`docs/01-PRODUCT.md` scope; `02-BUSINESS-RULES.md` permissions and invariants; `03-DOMAIN-DATABASE.md` data grain; `04-ARCHITECTURE.md` stack; `05-API.md` semantics; `06-UI-UX.md` screens; `07-SECURITY-OPS.md` security; `08-ACCEPTANCE.md` required tests; `09-IMPLEMENTATION.md` phase DAG; `10-DECISIONS.md` ADR; `11-RELIABILITY.md` protocol; `12-AUDIT-V2.md` historical audit (not default context); `13-DELIVERY-V3.md` delivery instructions. SQL, OpenAPI and WS in `contracts/`; visual references in `design/` (feed and added profile/chat/community/settings/admin wireframes); tools and project skills are included. Precedence and context usage in 13. `tools/v3-validation.txt` lists actual packaging checks.
+```sh
+python tools/setup_env.py
+docker compose up -d --build
+docker compose ps
+```
+
+Open [SocialConnect](http://localhost:3000) and register a local account. The setup script creates a local `.env` and preserves an existing one. Compose starts the database and object storage, applies versioned migrations, and exposes the application on loopback. [Readiness](http://localhost:3000/readyz) returns HTTP 200 when the application is ready. Set `SOCIALCONNECT_PORT` before starting Compose if port 3000 is occupied.
+
+Run `docker compose logs --tail 100` to inspect startup failures. Use `docker compose down` to stop the application and retain its data.
+
+## Architecture
+
+| Component | Responsibility |
+| --- | --- |
+| [Next.js and TypeScript](frontend/) | Browser UI |
+| [Go](backend/) | HTTP API, authorization, WebSockets, and background processing |
+| PostgreSQL | Application data and versioned schema |
+| Redis | Rate limits and realtime coordination |
+| MinIO | Private media storage |
+| Caddy | Local HTTP entry point and reverse proxy |
+
+See the [architecture](docs/04-ARCHITECTURE.md), [API](docs/05-API.md), [business rules](docs/02-BUSINESS-RULES.md), and [versioned contracts](contracts/).
+
+## Verify changes
+
+Source checks use GNU Make, Go, Node.js 22, and Python with `jsonschema` 4.x. Install the browser test dependencies from the repository root:
+
+```sh
+npm --prefix frontend ci
+cd frontend
+npx playwright install chromium
+cd ..
+```
+
+| Command | Coverage |
+| --- | --- |
+| `make spec` | Specification, API contracts, generated file drift, and context checks |
+| `make test` | Go unit tests |
+| `make lint` | Go vet and frontend type checking |
+| `make integration` | PostgreSQL smoke and isolated HTTP regressions |
+| `make e2e` | Playwright regressions against disposable Compose stacks |
+
+Run a focused browser test with `python tools/browser_suite.py --only pages`, or a focused HTTP test with `python tools/browser_suite.py --suite http --only communities`. The runner logs results under `artifacts/verification/`.
+
+The [acceptance specification](docs/08-ACCEPTANCE.md) defines the release criteria. Contract, fault, benchmark, seed, and full verification targets are pending. Use `python tools/check_release.py` to check release evidence.
+
+## Continue development
+
+Read [AGENTS.md](AGENTS.md), [delivery progress](docs/PROGRESS.md), and the [implementation sequence](docs/09-IMPLEMENTATION.md). Use `python tools/context.py --list` to find the next slice, then `python tools/context.py --slice <ID> --view summary` for its scope. See the [toolchain](tools/TOOLCHAIN.md) for local setup and [MASTER_PROMPT.md](MASTER_PROMPT.md) for the coding workflow.

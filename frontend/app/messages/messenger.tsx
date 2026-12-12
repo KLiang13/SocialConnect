@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, request } from '../identity/api';
 import { useLiveAccess } from '../identity/live';
 import { GroupControls, type GroupFields } from './group-controls';
+import ReportButton from '../reports/report-button';
 
 type User = { id: string; displayName: string };
 type Conversation = GroupFields & { title: string | null;
@@ -270,6 +271,7 @@ export default function Messenger({ id }: { id?: string }) {
         {message.replyTo && <blockquote>{message.replyTo.bodyExcerpt}</blockquote>}
         {message.body && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.body}</p>}
         {message.media && <Link href={message.media.url}>Xem tệp đính kèm</Link>}
+        <ReportButton kind="message" id={message.id} />
         {message.sender.id === me && receipts.some(receipt => receipt.userId !== me && BigInt(receipt.seq) >= BigInt(message.seq)) &&
           <small>Đã xem</small>}
         {chat.canSend && <button type="button" disabled={busy} onClick={() => setReply(message)}>Trả lời</button>}

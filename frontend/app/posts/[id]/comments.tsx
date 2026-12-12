@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { request } from '../../identity/api';
+import ReportButton from '../../reports/report-button';
 
 type Comment = {
   id: string;
@@ -12,7 +13,7 @@ type Comment = {
   myReaction: string | null;
   reactionCounts: Record<string, number>;
   replyCount: number;
-  permissions: { canEdit: boolean; canDelete: boolean; canReact: boolean; canReply: boolean };
+  permissions: { canEdit: boolean; canDelete: boolean; canReact: boolean; canReply: boolean; canReport: boolean };
 };
 
 type CommentPage = { data: Comment[]; page: { nextCursor: string | null } };
@@ -92,6 +93,7 @@ function CommentRow({ comment, post, refresh, update, nested = false }: {
 
   return <li className={nested ? 'comment-reply' : ''}>
     {comment.deleted ? <p>Bình luận đã bị xóa</p> : <><strong>{comment.author?.displayName}</strong><p className="post-body">{comment.body}</p></>}
+    {comment.permissions.canReport && <ReportButton kind="comment" id={comment.id} />}
     {error && <p role="alert">{error}</p>}
     <div className="edge-controls">
       {permissions.canReact && <ReactionPicker current={comment.myReaction} counts={comment.reactionCounts} disabled={busy}

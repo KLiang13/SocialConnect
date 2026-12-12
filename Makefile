@@ -25,6 +25,12 @@ lint:
 	cd backend && go vet ./...
 	cd frontend && npm run typecheck
 # Fail closed, to be replaced by real commands (docs/08 and 11).
-integration contract fault e2e benchmark verify seed:
+e2e:
+	$(PYTHON) tools/browser_suite.py
+
+integration: schema-smoke
+	$(PYTHON) tools/browser_suite.py --suite http
+
+contract fault benchmark verify seed:
 	@echo "BLOCKED: $@ not implemented in starter; complete actual tests/command before release."
 	@exit 1

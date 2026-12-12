@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ApiError, request } from '../../identity/api';
 import { useLiveAccess } from '../../identity/live';
+import ReportButton from '../../reports/report-button';
 import type { Story, StoryBucket, StoryPage, StoryUser } from '../types';
 
 const unavailable = 'Tin đã hết hạn hoặc bạn không còn quyền xem.';
@@ -139,6 +140,7 @@ export default function StoryViewer({ id }: { id: string }) {
       {error && <p role="alert">{error}</p>}
       {story && <>
         <h1>Tin của {story.author.displayName}</h1>
+        <ReportButton kind="story" id={story.id} />
         <progress aria-label="Tiến độ xem tin" max={1} value={progress} />
         <div className="story-content" onMouseEnter={() => setOverlayPaused(true)} onMouseLeave={() => setOverlayPaused(false)}>
           {story.media && (hasVideo ? <video ref={video} src={story.media.url} controls playsInline muted

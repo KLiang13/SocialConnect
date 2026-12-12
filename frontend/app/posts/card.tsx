@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export type Post = {
   id: string;
-  actor: { kind: 'user'; user: { displayName: string; username: string } } | { kind: 'page'; page: { name: string } };
+  actor: { kind: 'user'; user: { displayName: string; username: string } } | { kind: 'page'; page: { id: string; name: string } };
   body: string;
   audience: string;
   media: { id: string; mimeType: string; url: string }[];
@@ -11,14 +11,14 @@ export type Post = {
   reactionCounts: Record<string, number>;
   original: { id: string; bodyExcerpt: string; actor: Post['actor'] } | null;
   saved: boolean;
-  permissions: { canEdit: boolean; canDelete: boolean; canSave: boolean; canReact: boolean; canComment: boolean; canShare: boolean };
+  permissions: { canEdit: boolean; canDelete: boolean; canSave: boolean; canReact: boolean; canComment: boolean; canShare: boolean; canReport: boolean };
 };
 
 export default function PostCard({ post }: { post: Post }) {
   return <article>
     <h2>{post.actor.kind === 'user'
       ? <Link href={'/u/' + post.actor.user.username}>{post.actor.user.displayName}</Link>
-      : post.actor.page.name}</h2>
+      : <Link href={'/pages/' + encodeURIComponent(post.actor.page.id)}>{post.actor.page.name}</Link>}</h2>
     {post.body && <p className="post-body">{post.body}</p>}
     {post.original && <blockquote>
       <Link href={'/posts/' + post.original.id}>{post.original.actor.kind === 'user'

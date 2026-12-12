@@ -38,7 +38,7 @@ def main():
     assert "targetSnapshot" not in reporter.call("/reports/mine",200)["data"][0]
     path="/admin/reports/"+report["id"]
     reporter.call(path,403)
-    evidence=args.origin+path+"/media/"+asset["id"]
+    evidence=args.origin+"/api/v1"+path+"/media/"+asset["id"]
     fetch(reporter,Request(evidence),403)
     fetch(admin,Request(evidence),200)
     assert admin.call(path,200)["data"]["targetSnapshot"]["body"]=="Reported fixture"

@@ -54,7 +54,7 @@ export default function Search() {
     <ul className="edge-list">{page?.data.map(hit => <li key={hit.item.id}>
       {hit.kind === 'user' ? <Link href={'/u/' + hit.item.username}>{hit.item.displayName} · @{hit.item.username}</Link>
         : hit.kind === 'post' ? <><PostCard post={hit.item}/><Link href={'/posts/' + hit.item.id}>Mở bài viết</Link></>
-        : hit.item.name}
+        : <Link href={(hit.kind === 'group' ? '/groups/' : '/pages/') + encodeURIComponent(hit.item.id)}>{hit.item.name}</Link>}
     </li>)}</ul>
     {page?.page.nextCursor && query && <button type="button" disabled={busy}
       onClick={() => void fetchPage(query, page.page.nextCursor!)}>Xem thêm kết quả</button>}

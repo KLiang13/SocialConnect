@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { request } from '../../identity/api';
+import { ApiError, request } from '../../identity/api';
+import { useLiveAccess } from '../../identity/live';
 import PostCard, { type Post } from '../card';
 import Comments, { ReactionPicker } from './comments';
+import ReportButton from '../../reports/report-button';
 
 export default function PostView({ id }: { id: string }) {
   const path = '/posts/' + encodeURIComponent(id);
@@ -15,14 +17,29 @@ export default function PostView({ id }: { id: string }) {
   const [error, setError] = useState('');
   const [sharing, setSharing] = useState(false);
   const intent = useRef<{ body: string; key: string } | null>(null);
+  const generation = useRef(0);
 
-  useEffect(() => {
-    let current = true;
-    request<{ data: Post }>(path).then(r => { if (current) setPost(r.data); }).catch(e => {
-      if (current) setError(e instanceof Error ? e.message : 'Không thể tải bài viết.');
+  const reload = useCallback((clear = false) => {
+    const current = ++generation.current;
+    if (clear) setPost(null);
+    request<{ data: Post }>(path).then(r => {
+      if (current === generation.current) {
+        setPost(r.data); setError('');
+        if (!r.data.permissions.canEdit) setEditing(false);
+        if (!r.data.permissions.canDelete) setConfirmDelete(false);
+        if (!r.data.permissions.canShare) setSharing(false);
+      }
+    }).catch(e => {
+      if (current !== generation.current) return;
+      if (e instanceof ApiError && e.status === 401) { window.location.replace('/login'); return; }
+      setPost(null);
+      setError(e instanceof Error ? e.message : 'Không thể tải bài viết.');
     });
-    return () => { current = false; };
   }, [path]);
+  useEffect(() => { reload(); return () => { generation.current++; }; }, [reload]);
+  useLiveAccess(event => {
+    if (event === 'access.changed' || event === 'refresh') reload(event === 'access.changed');
+  });
 
   async function act(action: () => Promise<void>) {
     if (busy) return;
@@ -48,6 +65,7 @@ export default function PostView({ id }: { id: string }) {
     {!post && !error && <p role="status">Đang tải…</p>}
     {post && <>
       <PostCard post={post} />
+      {post.permissions.canReport && <ReportButton kind="post" id={post.id} />}
       <div className="edge-controls">
         {post.permissions.canReact && <ReactionPicker current={post.myReaction} counts={post.reactionCounts} disabled={busy}
           change={kind => void act(async () => {
@@ -58,9 +76,9 @@ export default function PostView({ id }: { id: string }) {
           await request(path + '/save', post.saved ? 'DELETE' : 'PUT');
           setPost((await request<{ data: Post }>(path)).data);
         })}>{post.saved ? 'Bỏ lưu' : 'Lưu bài viết'}</button>}
-        {post.permissions.canEdit && post.audience !== 'group' && post.actor.kind === 'user' &&
+        {post.permissions.canEdit &&
           <button type="button" disabled={busy} onClick={() => setEditing(!editing)}>{editing ? 'Hủy sửa' : 'Chỉnh sửa'}</button>}
-        {post.permissions.canDelete && post.actor.kind === 'user' &&
+        {post.permissions.canDelete &&
           <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>Xóa bài viết</button>}
       </div>
       {sharing && <form className="identity-form" onSubmit={e => {
@@ -81,14 +99,15 @@ export default function PostView({ id }: { id: string }) {
         </select></label>
         <button type="submit" disabled={busy}>Đăng bài chia sẻ</button>
       </form>}
-      {editing && <form className="identity-form" onSubmit={edit}>
-        <label>Nội dung<textarea name="body" defaultValue={post.body} maxLength={5000} /></label>
-        <label>Đối tượng xem<select name="audience" defaultValue={post.audience}>
+      {editing && post.permissions.canEdit && <form className="identity-form" onSubmit={edit}>
+        <label htmlFor="post-edit-body">Nội dung</label>
+        <textarea id="post-edit-body" name="body" defaultValue={post.body} maxLength={5000} />
+        {post.audience !== 'group' && post.actor.kind === 'user' && <label>Đối tượng xem<select name="audience" defaultValue={post.audience}>
           <option value="public">Công khai</option><option value="friends">Bạn bè</option><option value="only_me">Chỉ mình tôi</option>
-        </select></label>
+        </select></label>}
         <button type="submit" disabled={busy}>Lưu thay đổi</button>
       </form>}
-      {confirmDelete && <div className="edge-controls">
+      {confirmDelete && post.permissions.canDelete && <div className="edge-controls">
         <p>Xóa bài viết này?</p>
         <button type="button" disabled={busy} onClick={() => void act(async () => {
           await request(path, 'DELETE'); window.location.assign('/');

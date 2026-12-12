@@ -45,13 +45,28 @@ def main():
     assert b.call(g+"/posts",200)["data"][0]["id"]==post["id"]
     b.call(item,204,method="PUT")
     assert not c.call(g+"/posts",200)["data"]
-    assert b.call(g+"/posts?moderation=true",200)["data"][0]["groupHidden"]
+    mod_post = b.call(g+"/posts?moderation=true",200)["data"][0]
+    assert mod_post["groupHidden"]
+    assert mod_post["media"][0]["url"] == "/api/v1"+g+"/moderation/media/"+asset["id"]
     fetch(b,Request(args.origin+asset["url"]),404)
     scope=args.origin+"/api/v1"+g+"/moderation/media/"+asset["id"]
     fetch(b,Request(scope),200)
     fetch(c,Request(scope),404)
     b.call(item,204,method="DELETE")
     assert c.call(g+"/posts",200)["data"][0]["id"]==post["id"]
+    comments = "/posts/" + post["id"] + "/comments"
+    comment = c.call(comments, 201, method="POST", body={"body": "Group comment"}, extra_headers=key())["data"]
+    replies = "/comments/" + comment["id"] + "/replies"
+    reply = c.call(comments, 201, method="POST", body={"body": "Group reply", "parentCommentId": comment["id"]}, extra_headers=key())["data"]
+    c.call(comments + "?moderation=true", 404)
+    hide = g + "/comments/" + comment["id"] + "/hide"
+    b.call(hide, 204, method="PUT")
+    assert c.call(comments, 200)["data"] == []
+    review = b.call(comments + "?moderation=true", 200)["data"][0]
+    assert review["id"] == comment["id"] and review["groupHidden"] and review["author"]["avatarMediaId"] is None
+    assert b.call(replies + "?moderation=true", 200)["data"][0]["id"] == reply["id"]
+    b.call(hide, 204, method="DELETE")
+    assert c.call(comments, 200)["data"][0]["id"] == comment["id"]
     b.call(g+"/bans/"+cid,204,method="PUT")
     c.call(g,404)
     fetch(c,Request(args.origin+asset["url"]),404)

@@ -29,8 +29,12 @@ func postActor(p string) string {
 }
 
 func postAssets(p string) string {
+	return postAssetsURL(p, "'/api/v1/media/'")
+}
+
+func postAssetsURL(p, prefix string) string {
 	return `COALESCE((SELECT jsonb_agg(jsonb_build_object('id',a.id,'purpose',a.purpose,'mimeType',a.mime_type,
-		'bytes',a.bytes,'width',a.width,'height',a.height,'url','/api/v1/media/'||a.id::text) ORDER BY pm.position)
+		'bytes',a.bytes,'width',a.width,'height',a.height,'url',` + prefix + `||a.id::text) ORDER BY pm.position)
 		FROM post_media pm JOIN media_assets a ON a.id=pm.media_id WHERE pm.post_id=` + p + `.id
 		AND a.deleted_at IS NULL AND a.detached_at IS NULL), '[]'::jsonb)`
 }
@@ -41,8 +45,10 @@ func postDetail(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID) (json.Ra
 
 func postDetailMode(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID, moderation bool) (json.RawMessage, error) {
 	visible := postVisible("p", "v")
+	assets := postAssets("p")
 	if moderation {
 		visible = moderationPostVisible("p", "v")
+		assets = postAssetsURL("p", "'/api/v1/groups/'||p.group_id::text||'/moderation/media/'")
 	}
 
 	var body json.RawMessage
@@ -50,7 +56,7 @@ func postDetailMode(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID, mode
 		'id',p.id,'actor',` + postActor("p") + `,
 		'group',(SELECT jsonb_build_object('id',g.id,'name',g.name,'slug',g.slug,'visibility',g.visibility,
 			'membershipState',gm.state,'myRole',CASE WHEN gm.state='active' THEN gm.role END) FROM social_groups g WHERE g.id=p.group_id),
-		'body',p.body,'audience',p.audience,'media',` + postAssets("p") + `,
+		'body',p.body,'audience',p.audience,'media',` + assets + `,
 		'original',(SELECT jsonb_build_object('id',o.id,'actor',` + postActor("o") + `,
 			'bodyExcerpt',left(o.body,500),'media',` + postAssets("o") + `,'createdAt',o.created_at) FROM posts o WHERE o.id=p.original_post_id),
 		'version',p.version,'createdAt',p.created_at,'updatedAt',p.updated_at,

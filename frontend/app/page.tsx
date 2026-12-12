@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Feed from './posts/feed';
 import StoryTray from './stories/tray';
 
-type Profile = { displayName: string; username: string };
+type Profile = { displayName: string; username: string; role: 'user' | 'admin' };
 
 export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -53,8 +53,9 @@ export default function Home() {
     <p className="brand">SocialConnect</p>
     {loading ? <p role="status">Đang tải…</p> : profile
       ? <><h1>Xin chào, {profile.displayName}</h1><p>@{profile.username}</p>
-        <p><Link href={"/u/" + profile.username}>Hồ sơ</Link> · <Link href="/settings">Cài đặt</Link> · <Link href="/friends">Kết nối</Link></p>
+        <p><Link href={"/u/" + profile.username}>Hồ sơ</Link> · <Link href="/settings">Cài đặt</Link> · <Link href="/friends">Kết nối</Link> · <Link href="/groups">Nhóm</Link> · <Link href="/pages">Trang</Link></p>
         <p><Link href="/posts/new">Tạo bài viết</Link> · <Link href="/saved">Bài viết đã lưu</Link> · <Link href="/search">Tìm kiếm</Link> · <Link href="/notifications">Thông báo</Link> · <Link href="/messages">Tin nhắn</Link></p>
+        <p><Link href="/reports">Báo cáo của tôi</Link>{profile.role === 'admin' && <> · <Link href="/admin/reports">Quản trị báo cáo</Link></>}</p>
         <button type="button" disabled={busy} onClick={logout}>Đăng xuất</button><StoryTray /><Feed /></>
       : <><h1>Chào mừng bạn</h1><p><Link href="/login">Đăng nhập</Link> · <Link href="/register">Tạo tài khoản</Link></p></>}
     {error && <p role="alert">{error}</p>}

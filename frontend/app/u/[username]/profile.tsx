@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ApiError, request, type Profile } from '../../identity/api';
+import ReportButton from '../../reports/report-button';
 
 export default function ProfileView({ username }: { username: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -46,6 +47,7 @@ export default function ProfileView({ username }: { username: string }) {
       {profile.coverMediaId && <img className="profile-photo" src={'/api/v1/media/' + profile.coverMediaId} alt="Ảnh bìa" />}
       {profile.avatarMediaId && <img className="profile-photo" src={'/api/v1/media/' + profile.avatarMediaId} alt="Ảnh đại diện" />}
       <h1>{profile.displayName}</h1><p>@{profile.username}</p>
+      <ReportButton kind="user" id={profile.id} />
       {profile.bio && <p>{profile.bio}</p>}{profile.city && <p>{profile.city}</p>}
       {relationship && relationship.state !== 'self' && <div className="edge-controls">
         {relationship.state === 'friend' && <button type="button" disabled={busy} onClick={() => void openChat(profile.id)}>Nhắn tin</button>}

@@ -67,6 +67,26 @@ func commentDetail(ctx context.Context, tx pgx.Tx, viewer, id uuid.UUID) (json.R
 	return body, err
 }
 
+func moderationCommentVisible(alias string) string {
+	return alias + ".deleted_at IS NULL AND " + alias + ".moderation_hidden_at IS NULL"
+}
+
+func moderationCommentDetail(ctx context.Context, tx pgx.Tx, viewer, id uuid.UUID) (json.RawMessage, error) {
+	var body json.RawMessage
+	err := tx.QueryRow(ctx, `SELECT jsonb_build_object(
+		'id',c.id,'postId',c.post_id,'parentCommentId',c.parent_comment_id,
+		'author',jsonb_build_object('id',u.id,'username',u.username,'displayName',u.display_name,'avatarMediaId',NULL),
+		'body',c.body,'deleted',false,'version',c.version,'createdAt',c.created_at,'updatedAt',c.updated_at,
+		'reactionCounts','{}'::jsonb,'myReaction',NULL,'groupHidden',c.group_hidden_at IS NOT NULL,
+		'replyCount',(SELECT count(*) FROM comments reply WHERE reply.parent_comment_id=c.id AND `+moderationCommentVisible("reply")+`),
+		'permissions',jsonb_build_object('canEdit',false,'canDelete',false,'canReact',false,'canReply',false,
+			'canReport',false,'canModerate',true))
+		FROM comments c JOIN users u ON u.id=c.author_id JOIN posts p ON p.id=c.post_id
+		CROSS JOIN (SELECT $1::uuid id) v WHERE c.id=$2 AND `+moderationCommentVisible("c")+
+		" AND "+moderationPostVisible("p", "v"), viewer, id).Scan(&body)
+	return body, err
+}
+
 func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bool) {
 	prepare(w)
 	target, err := uuid.Parse(r.PathValue("id"))
@@ -81,10 +101,7 @@ func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bo
 		writeError(w, 400, "INVALID_REQUEST", "Yêu cầu không hợp lệ")
 		return
 	}
-	if query.Get("moderation") == "true" {
-		writeError(w, 403, "FORBIDDEN", "Chế độ quản trị nhóm chưa khả dụng")
-		return
-	}
+	moderation := query.Get("moderation") == "true"
 	limit := 20
 	if query.Has("limit") {
 		limit, err = strconv.Atoi(query.Get("limit"))
@@ -105,8 +122,12 @@ func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bo
 		return
 	}
 	parentCheck := ""
+	commentPolicy, postPolicy := commentVisible, postVisible
+	if moderation {
+		commentPolicy, postPolicy = moderationCommentVisible, moderationPostVisible
+	}
 	if replies {
-		parentCheck = " JOIN comments c ON c.post_id=p.id AND c.id=$2 AND c.parent_comment_id IS NULL AND " + commentVisible("c")
+		parentCheck = " JOIN comments c ON c.post_id=p.id AND c.id=$2 AND c.parent_comment_id IS NULL AND " + commentPolicy("c")
 	}
 	targetCheck := "p.id=$2 AND "
 	if replies {
@@ -114,7 +135,7 @@ func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bo
 	}
 	var visible bool
 	err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM posts p CROSS JOIN (SELECT $1::uuid id) v"+parentCheck+
-		" WHERE "+targetCheck+postVisible("p", "v")+")", viewer, target).Scan(&visible)
+		" WHERE "+targetCheck+postPolicy("p", "v")+")", viewer, target).Scan(&visible)
 	if err != nil {
 		unavailable(w)
 		return
@@ -129,6 +150,9 @@ func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bo
 		return
 	}
 	scope := []byte(viewer.String() + ":" + target.String() + ":" + strconv.FormatBool(replies))
+	if moderation {
+		scope = append(scope, ":moderation"...)
+	}
 	page := sessionPage{AsOf: now, Limit: limit}
 	var after, afterID any
 	if query.Has("cursor") {
@@ -155,7 +179,7 @@ func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bo
 	}
 	rows, err := tx.Query(ctx, `SELECT c.id,c.created_at FROM comments c CROSS JOIN (SELECT $1::uuid id) v
 		WHERE `+where+` AND c.created_at<=$3 AND ($4::timestamptz IS NULL OR (c.created_at,c.id)>($4,$5::uuid))
-		AND `+commentVisible("c")+" ORDER BY c.created_at,c.id LIMIT $6", viewer, target, page.AsOf, after, afterID, limit+1)
+		AND `+commentPolicy("c")+" ORDER BY c.created_at,c.id LIMIT $6", viewer, target, page.AsOf, after, afterID, limit+1)
 	if err != nil {
 		unavailable(w)
 		return
@@ -188,8 +212,12 @@ func (a accounts) commentList(w http.ResponseWriter, r *http.Request, replies bo
 		next = &value
 	}
 	items := make([]json.RawMessage, 0, len(entries))
+	detail := commentDetail
+	if moderation {
+		detail = moderationCommentDetail
+	}
 	for _, entry := range entries {
-		body, err := commentDetail(ctx, tx, viewer, entry.id)
+		body, err := detail(ctx, tx, viewer, entry.id)
 		if err != nil {
 			unavailable(w)
 			return

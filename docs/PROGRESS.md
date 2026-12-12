@@ -13,11 +13,11 @@ Status: implementation ongoing, release acceptance incomplete. Historical sectio
 | P5b | CORE VERIFIED | Direct workflow and live typing/online passed in two contexts on pinned Compose |
 | P5c | CORE VERIFIED | Group browser workflow passed in three contexts on pinned Compose |
 | P6 | CORE VERIFIED | Browser and real HTTP Stories checks passed on pinned Compose |
-| P7a | BACKEND CODE PRESENT | Group foundation |
-| P7b | BACKEND CODE PRESENT | Group moderation |
-| P7c | BACKEND CODE PRESENT | Pages |
-| P8 | BACKEND CODE PRESENT | Reports/moderation |
-| P9 | NOT STARTED | All real release gates |
+| P7a | CORE VERIFIED | Group directory, membership, publishing and private access tested on Compose |
+| P7b | CORE VERIFIED | Group moderation HTTP and two-context approval/post controls passed |
+| P7c | CORE VERIFIED | Page publishing, editor updates, role revocation and follow passed browser regression |
+| P8 | CORE VERIFIED | Reports, scoped evidence, admin actions and restoration passed HTTP and browser regression |
+| P9 | IN PROGRESS | Disposable HTTP/browser runners added; release evidence and remaining gates open |
 
 ## Update after each slice
 Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; commands and exit code with evidence paths; remaining FAIL/BLOCKED and exact next task. An AC spanning slices cannot PASS until all required assertions run. Never repeat completed work without regression reason. Preserve full evidence under artifacts/verification locally.
@@ -147,3 +147,33 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 - P6 adds the home story tray and composer plus the dedicated viewer, progress and pause, user-authorized media, view receipts, owner viewer list and delete. PASS: Docker build and p6-browser.log (friend audience, outsider denial, image, pause, view count and role restrictions, live revocation on delete).
 - PASS: p6-http.log verified story ledger replay, tray, idempotent receipts, blocked media and expiry on a separate fresh Compose database.
 - Next slice: P7a Groups. Run tools/context.py --slice P7a --view summary and check the existing backend and HTTP suite before implementing the remaining UI. Full release AC01–AC34 and P9 gates remain open.
+
+## P7a Groups UI
+
+- Added group discovery/mine, creation, membership, permitted post and member lists, and member text publishing. Added a two-context private group browser regression.
+- TypeScript and Playwright runner syntax passed. Isolated pinned Compose stack sc-v3-p7a on port 33197 returned readiness 200. Continue from the P7a HTTP and browser evidence before P7b.
+
+- PASS P7a: communities HTTP and two-context Playwright on sc-v3-p7a. Covered group create, private request/cancel, approval, member/post visibility and loss of access on leave.
+
+## P7b group moderation
+
+- Added group management UI for requests, roles, membership removal/bans, edit/archive, and post hide/restore with scoped attachment URLs. The updated two-context browser test passed the approval and post-hide/restore flow.
+- Added the group-manager-only comment/reply moderation read path and its UI; group-hidden rows are visible to managers while removed or system-hidden rows remain excluded. Added HTTP assertions for non-manager denial, group-hidden root and reply review, and restore. Await the fresh combined regression.
+
+- PASS P7b final HTTP on sc-v3-p7b-final: private approvals, role and ban revocation, scoped post media URLs, group-hidden comment and reply review, non-manager denial, and normal visibility restored after unhide. PASS browser approval and post hide/restore on the preceding fresh fixture.
+
+## P7c Pages UI
+
+- Added Page discovery/mine and details, create/edit/archive, follow, publish under Page identity, member roles and removal. Linked group/Page search results and Page actors to their detail pages. Added two-context Page role and actor privacy browser coverage.
+
+- PASS P7c two-context Playwright for Page creation, editor publish/edit, actor privacy, role revocation and follow. See the Pages log under artifacts/verification/browser-2cfe351f55.
+
+## P8 Reports and administration
+
+- Added report submission for all seven supported kinds, reporter status, and the administrative queue, actions and audit history.
+- PASS isolated reports HTTP and three-context Playwright. Verified report replay, reporter evidence denial, scoped moderator media, hide/restore and HTTP session revocation after suspension.
+
+## P9 release verification checkpoint
+
+- Added isolated Compose runners for make integration and make e2e. The focused Pages and Reports browser run passed.
+- Release checker exited 1 with missing route, UI, acceptance and risk evidence ledgers. Full release acceptance remains open, including fault, benchmark and clean-room verification.
