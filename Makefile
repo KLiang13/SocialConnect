@@ -1,5 +1,5 @@
 PYTHON ?= python3
-.PHONY: spec setup up down migrate test lint integration contract fault e2e benchmark verify seed schema-smoke
+.PHONY: spec setup up down migrate test lint build integration contract fault fault-dependencies e2e benchmark verify seed schema-smoke
 spec:
 	$(PYTHON) tools/check_spec.py
 	$(PYTHON) tools/check_contracts.py
@@ -24,6 +24,8 @@ test:
 lint:
 	cd backend && go vet ./...
 	cd frontend && npm run typecheck
+build:
+	docker compose build
 # Fail closed, to be replaced by real commands (docs/08 and 11).
 e2e:
 	$(PYTHON) tools/browser_suite.py
@@ -31,6 +33,11 @@ e2e:
 integration: schema-smoke
 	$(PYTHON) tools/browser_suite.py --suite http
 
-contract fault benchmark verify seed:
+fault-dependencies:
+	$(PYTHON) tools/browser_suite.py --suite fault
+
+verify: spec lint test build integration fault-dependencies contract fault
+
+contract fault benchmark seed:
 	@echo "BLOCKED: $@ not implemented in starter; complete actual tests/command before release."
 	@exit 1

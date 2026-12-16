@@ -47,10 +47,11 @@ cd ..
 | `make lint` | Go vet and frontend type checking |
 | `make integration` | PostgreSQL smoke and isolated HTTP regressions |
 | `make e2e` | Playwright regressions against disposable Compose stacks |
+| `make fault-dependencies` | Dependency outage and recovery, migration replay, backend restart, and PostgreSQL restore |
 
 Run a focused browser test with `python tools/browser_suite.py --only pages`, or a focused HTTP test with `python tools/browser_suite.py --suite http --only communities`. The runner logs results under `artifacts/verification/`.
 
-The [acceptance specification](docs/08-ACCEPTANCE.md) defines the release criteria. Contract, fault, benchmark, seed, and full verification targets are pending. Use `python tools/check_release.py` to check release evidence.
+The [acceptance specification](docs/08-ACCEPTANCE.md) defines the release criteria. `make verify` runs the configured checks and fails until the full contract and fault targets are implemented. Benchmark and seed targets are also pending. Use `python tools/check_release.py` to check release evidence.
 
 ## Continue development
 

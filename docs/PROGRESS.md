@@ -17,7 +17,7 @@ Status: implementation ongoing, release acceptance incomplete. Historical sectio
 | P7b | CORE VERIFIED | Group moderation HTTP and two-context approval/post controls passed |
 | P7c | CORE VERIFIED | Page publishing, editor updates, role revocation and follow passed browser regression |
 | P8 | CORE VERIFIED | Reports, scoped evidence, admin actions and restoration passed HTTP and browser regression |
-| P9 | IN PROGRESS | Disposable HTTP/browser runners added; release evidence and remaining gates open |
+| P9 | IN PROGRESS | Disposable HTTP, browser and dependency recovery runners available; release evidence and remaining gates open |
 
 ## Update after each slice
 Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; commands and exit code with evidence paths; remaining FAIL/BLOCKED and exact next task. An AC spanning slices cannot PASS until all required assertions run. Never repeat completed work without regression reason. Preserve full evidence under artifacts/verification locally.
@@ -178,3 +178,13 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 - Added isolated Compose runners for make integration and make e2e. The focused Pages and Reports browser run passed.
 - Release checker exited 1 with missing route, UI, acceptance and risk evidence ledgers. Full release acceptance remains open, including fault, benchmark and clean-room verification.
 - Browser regression browser-e64251021f passed Identity/Social, Group Chat, Stories, Pages and Reports. Groups exposed a PostgreSQL socket-only startup probe and a moderation tab reset on live access refresh. Fixed the TCP health probe and preserved the selected tab while refetching authorized data. The fresh Groups rerun browser-fe48a3abd6 passed including cleanup.
+
+## P9 dependency recovery
+
+- Added `make fault-dependencies` for PostgreSQL, Redis and MinIO outage checks, liveness during outages, restart persistence, migration replay and PostgreSQL restore into a separate database on a disposable stack. The full fault gate stays open.
+- The Redis outage test exposed a ranked feed and search mismatch for single-page results and an unbounded wait during an outage. Discovery now has a five-second request deadline. Ranked feed and search check Redis even when the first page has no next cursor. Latest feed remains PostgreSQL-only.
+- PASS static spec, contract inventory and schema examples, generated-file drift, five context tests, and isolated PostgreSQL migration replay and constraint smoke.
+- PASS Go unit tests and vet on the final source (`p9-go-test-vet-final.log`). PASS `python tools/browser_suite.py --suite fault` on a fresh Compose project including cleanup (`fault-97f91868a6`).
+- PASS all 12 HTTP suites on isolated projects (`http-prebuilt-0f0ce9dab4`). The final discovery deadline was verified separately by the focused Discovery HTTP rerun (`p9-targeted-14b742921e/discovery.log`).
+- PASS `go test -race ./...` on Linux in Docker (`p9-go-race.log`). Barrier-controlled database concurrency scenarios remain open.
+- `make verify` aggregates the configured checks and retains the full contract and fault gates. Runtime OpenAPI coverage, full fault and race coverage, benchmark, demo seed, release ledgers and clean-room verification remain open.

@@ -12,6 +12,8 @@ import time
 from urllib.error import URLError
 from urllib.request import urlopen
 
+from dependency_fault_e2e import verify_dependencies
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
@@ -29,6 +31,7 @@ HTTP_CASES = {
     "direct-chat": "direct_chat_http_e2e.py", "group-chat": "group_chat_http_e2e.py",
     "stories": "stories_http_e2e.py", "communities": "communities_http_e2e.py", "reports": "reports_http_e2e.py",
 }
+SUITES = {"browser": CASES, "http": HTTP_CASES, "fault": {"dependencies": None}}
 
 
 def configuration():
@@ -89,7 +92,7 @@ def scenario(name, project, build_project, output, suite):
             test.extend(["--project", project, "--env-file", ".env.example"])
         else:
             test.append("--disposable")
-    else:
+    elif suite == "browser":
         test = ["node", str(ROOT / "tools" / CASES[name]), origin]
         if name == "reports":
             test.append(project)
@@ -98,8 +101,14 @@ def scenario(name, project, build_project, output, suite):
         try:
             run(compose + ["up", "-d", "--no-build"], env=env, log=log, stdin=override)
             wait_ready(origin)
-            run(test, env=env, log=log)
-        except Exception:
+            if suite == "fault":
+                def stack(*args):
+                    run(compose + list(args), env=env, log=log, stdin=override)
+
+                verify_dependencies(origin, stack, log)
+            else:
+                run(test, env=env, log=log)
+        except (Exception, SystemExit):
             run(compose + ["logs", "--no-color", "--tail", "30"], env=env, log=log, stdin=override, check=False)
             raise
         finally:
@@ -111,10 +120,10 @@ def scenario(name, project, build_project, output, suite):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("browser", "http"), default="browser")
+    parser.add_argument("--suite", choices=SUITES, default="browser")
     parser.add_argument("--only", action="append")
     args = parser.parse_args()
-    cases = HTTP_CASES if args.suite == "http" else CASES
+    cases = SUITES[args.suite]
     if any(name not in cases for name in args.only or ()):
         parser.error("--only must name one of: " + ", ".join(cases))
     nonce = secrets.token_hex(5)
@@ -131,7 +140,7 @@ def main():
         try:
             scenario(name, project, build_project, output, args.suite)
             print(f"PASS {name}", flush=True)
-        except (OSError, subprocess.SubprocessError, TimeoutError) as error:
+        except (OSError, subprocess.SubprocessError, RuntimeError, SystemExit) as error:
             failures += 1
             print(f"FAIL {name}: {error}", flush=True)
     return int(failures != 0)

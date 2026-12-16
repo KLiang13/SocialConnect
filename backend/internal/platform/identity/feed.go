@@ -83,7 +83,9 @@ func (a accounts) discover(w http.ResponseWriter, r *http.Request, search bool) 
 		writeError(w, 400, "INVALID_REQUEST", "Tham số không hợp lệ")
 		return
 	}
-	ctx := r.Context()
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	r = r.WithContext(ctx)
 	digest := a.sessionDigest(r)
 	if search {
 		viewer, ok := loadViewer(w, r, a.db, digest)
@@ -232,6 +234,10 @@ func (a accounts) snapshotPage(w http.ResponseWriter, ctx context.Context, tx pg
 				unavailable(w)
 				return
 			}
+		} else if a.redis.Ping(ctx).Err() != nil {
+			// Ranked feed and search have the same outage behavior even without a next page.
+			unavailable(w)
+			return
 		}
 	}
 	items := make([]json.RawMessage, 0, d.limit)
