@@ -198,7 +198,9 @@ func (a accounts) rateWithLimit(w http.ResponseWriter, r *http.Request, action s
 	for _, id := range identities {
 		keys = append(keys, "sc:rate:"+action+":"+encoding.EncodeToString(a.tokens.digest("rate", nil, []byte(id))))
 	}
-	result, err := a.redis.Eval(r.Context(), `
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	result, err := a.redis.Eval(ctx, `
 		for _, key in ipairs(KEYS) do
 			if tonumber(redis.call('GET', key) or '0') >= tonumber(ARGV[2]) then return redis.call('TTL', key) end
 		end
@@ -271,10 +273,10 @@ func guard(ctx context.Context, tx pgx.Tx, exclusive bool) error {
 		return err
 	}
 	if exclusive {
-		_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(742601,1)")
+		_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(742601,1) /* request policy guard */")
 		return err
 	}
-	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock_shared(742601,1)")
+	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock_shared(742601,1) /* request policy guard */")
 	return err
 }
 

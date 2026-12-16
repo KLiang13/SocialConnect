@@ -115,7 +115,9 @@ func (a accounts) pages(w http.ResponseWriter, r *http.Request) {
 	found, next := a.communityCursor(found, page, limit, "page-list-v1", scope)
 	items := make([]json.RawMessage, 0, len(found))
 	for _, row := range found {
-		body, err := pageJSON(ctx, tx, viewer, row.id)
+		var body json.RawMessage
+		err := tx.QueryRow(ctx, "SELECT jsonb_build_object('id',p.id,'slug',p.slug,'name',p.name) FROM "+pageFrom+
+			" WHERE p.id=$2 AND "+pageVisible, viewer, row.id).Scan(&body)
 		if err != nil {
 			unavailable(w)
 			return

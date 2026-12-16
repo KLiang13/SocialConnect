@@ -16,7 +16,7 @@ def main():
     if not args.origin.startswith(("http://localhost:", "http://127.0.0.1:")):
         raise SystemExit("Use a disposable loopback stack.")
     owner, viewer = Client(args.origin), Client(args.origin)
-    make_account(owner)
+    owner_id = make_account(owner)["id"]
     make_account(viewer)
     asset = upload(owner, fixture_png(), purpose="post")["data"]
     payload = {"body": "Fixture post", "audience": "public", "mediaIds": [asset["id"]]}
@@ -27,6 +27,10 @@ def main():
     assert owner.call("/posts", 200, method="POST", body=payload, extra_headers=headers)["data"]["id"] == post["id"]
     owner.call("/posts", 409, method="POST", body={**payload, "body": "Changed"}, extra_headers=headers)
     assert not viewer.call(path, 200)["data"]["permissions"]["canEdit"]
+    assert [item["id"] for item in viewer.call(f"/users/{owner_id}/posts", 200)["data"]] == [post["id"]]
+    viewer.call(path + "/save", 204, method="PUT")
+    viewer.call(path + "/save", 204, method="PUT")
+    assert [item["id"] for item in viewer.call("/saved", 200)["data"]] == [post["id"]]
     viewer.call(path, 403, method="PATCH", body={"version": 1, "body": "Unauthorized"})
     image = args.origin + asset["url"]
     fetch(viewer, Request(image), 200)
@@ -34,6 +38,10 @@ def main():
     assert edited["version"] == 2 and edited["audience"] == "only_me"
     assert owner.call(path, 409, method="PATCH", body={"version": 1, "body": "Stale"})["error"]["currentVersion"] == 2
     viewer.call(path, 404)
+    assert viewer.call(f"/users/{owner_id}/posts", 200)["data"] == []
+    assert viewer.call("/saved", 200)["data"] == []
+    viewer.call(path + "/save", 404, method="PUT")
+    viewer.call(path + "/save", 204, method="DELETE")
     fetch(viewer, Request(image), 404)
     owner.call(path, 204, method="DELETE")
     owner.call(path, 204, method="DELETE")

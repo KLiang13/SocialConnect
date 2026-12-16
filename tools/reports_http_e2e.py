@@ -37,6 +37,8 @@ def main():
     reporter.call("/reports",409,method="POST",body=payload,extra_headers=key())
     assert "targetSnapshot" not in reporter.call("/reports/mine",200)["data"][0]
     path="/admin/reports/"+report["id"]
+    reporter.call("/admin/reports", 403)
+    assert admin.call("/admin/reports?status=open", 200)["data"][0]["id"] == report["id"]
     reporter.call(path,403)
     evidence=args.origin+"/api/v1"+path+"/media/"+asset["id"]
     fetch(reporter,Request(evidence),403)

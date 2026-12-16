@@ -6,15 +6,32 @@ import json
 import secrets
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
+from runtime_contract import observe
 
 
 class Client:
-    def __init__(self, origin):
+    def __init__(self, origin, *, transport_origin=None):
         self.origin = origin
+        # Compose publishes its test port on IPv4. Keep the browser Origin header intact.
+        self.transport_origin = transport_origin or (
+            "http://127.0.0.1:" + origin.removeprefix("http://localhost:")
+            if origin.startswith("http://localhost:") else origin
+        )
         self.jar = http.cookiejar.CookieJar()
         self.opener = build_opener(HTTPCookieProcessor(self.jar))
 
+    def open(self, req):
+        if req.full_url.startswith(self.origin + "/") and self.origin != self.transport_origin:
+            req.full_url = self.transport_origin + req.full_url[len(self.origin):]
+        return self.opener.open(req, timeout=10)
+
     def call(self, path, expected, *, body=None, method="GET", origin=None, extra_headers=None):
+        status, payload = self.exchange(path, body=body, method=method, origin=origin, extra_headers=extra_headers)
+        if status != expected:
+            raise SystemExit(f"{method} {path}: expected {expected}, received {status}")
+        return payload
+
+    def exchange(self, path, *, body=None, method="GET", origin=None, extra_headers=None):
         headers = dict(extra_headers or {})
         if method != "GET":
             headers["Origin"] = self.origin if origin is None else origin
@@ -24,16 +41,15 @@ class Client:
         data = None if body is None else json.dumps(body).encode()
         if data is not None:
             headers["Content-Type"] = "application/json"
-        req = Request(self.origin + "/api/v1" + path, method=method, headers=headers, data=data)
+        req = Request(self.transport_origin + "/api/v1" + path, method=method, headers=headers, data=data)
         try:
-            res = self.opener.open(req, timeout=10)
+            res = self.open(req)
         except HTTPError as error:
             res = error
         with res:
             payload = res.read()
-            if res.status != expected:
-                raise SystemExit(f"{method} {path}: expected {expected}, received {res.status}")
-            return json.loads(payload) if payload else None
+            observe(req, res, payload)
+            return res.status, json.loads(payload) if payload else None
 
 
 def main():

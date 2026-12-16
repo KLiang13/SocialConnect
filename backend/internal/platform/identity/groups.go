@@ -24,13 +24,14 @@ const groupActive = `coalesce(mine.state='active',false)`
 const groupAdmin = `coalesce(mine.state='active' AND mine.role='admin',false)`
 const groupManager = `coalesce(mine.state='active' AND mine.role IN ('admin','moderator'),false)`
 const groupCanReadPosts = `(g.visibility='public' OR ` + groupActive + `)`
+const groupSummary = `jsonb_build_object('id',g.id,'slug',g.slug,'name',g.name,'visibility',g.visibility,
+		'myRole',CASE WHEN mine.state='active' THEN mine.role END,'membershipState',mine.state)`
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9_-]{3,50}$`)
 
 func groupDetail(ctx context.Context, tx pgx.Tx, viewer, id uuid.UUID) (json.RawMessage, error) {
 	var body json.RawMessage
-	err := tx.QueryRow(ctx, `SELECT jsonb_build_object('id',g.id,'slug',g.slug,'name',g.name,'visibility',g.visibility,
-		'myRole',CASE WHEN mine.state='active' THEN mine.role END,'membershipState',mine.state,
+	err := tx.QueryRow(ctx, `SELECT `+groupSummary+` || jsonb_build_object(
 		'description',g.description,'createdAt',g.created_at,'permissions',jsonb_build_object(
 			'canJoin',mine.state IS NULL,'canLeave',mine.state IS NOT NULL AND v.id<>g.owner_id,'canPost',`+groupActive+`,
 			'canManageMembers',`+groupManager+`,'canManageRoles',`+groupAdmin+`,'canModerate',`+groupManager+`,
@@ -420,7 +421,8 @@ func (a accounts) groups(w http.ResponseWriter, r *http.Request) {
 	found, next := a.communityCursor(found, page, limit, "group-list-v1", scope)
 	items := make([]json.RawMessage, 0, len(found))
 	for _, item := range found {
-		body, err := groupDetail(ctx, tx, viewer, item.id)
+		var body json.RawMessage
+		err := tx.QueryRow(ctx, "SELECT "+groupSummary+" FROM "+groupFrom+" WHERE g.id=$2 AND "+groupVisible, viewer, item.id).Scan(&body)
 		if err != nil {
 			unavailable(w)
 			return

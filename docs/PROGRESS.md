@@ -188,3 +188,17 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 - PASS all 12 HTTP suites on isolated projects (`http-prebuilt-0f0ce9dab4`). The final discovery deadline was verified separately by the focused Discovery HTTP rerun (`p9-targeted-14b742921e/discovery.log`).
 - PASS `go test -race ./...` on Linux in Docker (`p9-go-race.log`). Barrier-controlled database concurrency scenarios remain open.
 - `make verify` aggregates the configured checks and retains the full contract and fault gates. Runtime OpenAPI coverage, full fault and race coverage, benchmark, demo seed, release ledgers and clean-room verification remain open.
+
+## P9 runtime contracts, demo seed, and performance
+
+- Pushed the dependency recovery checkpoint to `main` as `f247b7e`.
+- Added runtime OpenAPI checks for observed HTTP exchanges. The initial run observed 101 of 105 business operations and found four response mismatches. Corrected group and Page directory projections and complete reaction keys in moderated comments. Added coverage of profile post lists and bookmark creation, listing and removal. Fresh posts, communities and discovery fixtures ran with zero observed contract violations (`contract-ff868f0c0b`).
+- PASS all 107 OpenAPI operations including both health endpoints with conforming successful exchanges and no observed schema mismatches (`contract-d06af14be0`). The strict gate additionally requires each declared response status class per operation.
+- PASS demo seed and unchanged data on rerun against an isolated Compose project, with successful demo logins and PNG/WebM fixtures (`p9-demo-seed.log`). If initial setup fails after writing accounts, use a fresh local project for another attempt.
+- PASS eight concurrent retries of a post creation and eight competing reports (`fault-96dccf22f3/concurrency.log`).
+- PASS 30 measured WebSocket receipts after warmup, p95 590 ms against a 2,000 ms limit (`benchmark-dcfce449e2/ws-latency.log`).
+- PASS HTTP benchmark on IPv4 loopback after batching discovery reads and avoiding JIT overhead in discovery transactions. With 10 concurrent clients and 100 measured requests per route, p95 was 45.26 ms latest feed, 184.83 ms ranked feed, 60.51 ms search and 46.90 ms chat history (`benchmark-a51f9abdbb/http-latency.log`). Captured live PostgreSQL plans.
+- PASS both PostgreSQL lock orders for block versus send and for reaction, comment and share versus post restriction or deletion (`fault-73897a7f11/policy-race.log`). Recorded R04 and R05 in the partial risk evidence ledger.
+- PASS light/dark/system selection, persistence, cross-tab changes, and feed screenshots at 320, 390, 768, 1024 and 1440 pixels (`browser-d1e166fab8`). Broader UI action and accessibility verification remains open.
+- PASS full implemented fault suite after separating HTTP request locks from background outbox locks (`fault-54e619549d`). Added R06 evidence for group attachment publication versus ban/removal and session revocation versus profile update. Added R25 evidence for a rejected Redis-dependent write, no partial post, and readiness recovery.
+- Added a fresh committed-snapshot clean-room runner. Prepared checksum-verified portable GNU Make and Go for the Windows test session. Full OpenAPI status/header coverage, the remaining UI/risk/acceptance evidence, extended fault scenarios and clean-room verification remain required.

@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request
 
 from identity_http_e2e import Client
+from runtime_contract import observe
 
 
 def fixture_png():
@@ -25,7 +26,7 @@ def upload(client, raw, expected=201, purpose="avatar"):
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\n"
             f"{purpose}\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"fixture.png\"\r\n"
             "Content-Type: image/png\r\n\r\n").encode() + raw + f"\r\n--{boundary}--\r\n".encode()
-    req = Request(client.origin + "/api/v1/media", method="POST", data=body, headers={
+    req = Request(client.transport_origin + "/api/v1/media", method="POST", data=body, headers={
         "Content-Type": "multipart/form-data; boundary=" + boundary, "Origin": client.origin, "X-CSRF-Token": token,
     })
     return json.loads(fetch(client, req, expected)[0])
@@ -33,13 +34,15 @@ def upload(client, raw, expected=201, purpose="avatar"):
 
 def fetch(client, req, expected):
     try:
-        response = client.opener.open(req, timeout=10)
+        response = client.open(req)
     except HTTPError as error:
         response = error
     with response:
+        payload = response.read()
+        observe(req, response, payload)
         if response.status != expected:
-            raise SystemExit(f"{req.get_method()} {req.selector}: expected {expected}, got {response.status}: {response.read()}")
-        return response.read(), response.headers
+            raise SystemExit(f"{req.get_method()} {req.selector}: expected {expected}, got {response.status}")
+        return payload, response.headers
 
 
 def make_account(client):

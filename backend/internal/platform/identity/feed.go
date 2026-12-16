@@ -99,6 +99,11 @@ func (a accounts) discover(w http.ResponseWriter, r *http.Request, search bool) 
 		return
 	}
 	defer tx.Rollback(ctx)
+	// EXPLAIN showed that JIT compilation dominates these bounded list queries.
+	if _, err := tx.Exec(ctx, "SET LOCAL jit = off"); err != nil {
+		unavailable(w)
+		return
+	}
 	viewer, ok := loadViewer(w, r, tx, digest)
 	if !ok {
 		return
@@ -173,14 +178,18 @@ func (a accounts) latest(w http.ResponseWriter, ctx context.Context, tx pgx.Tx, 
 		value := a.signDiscovery("latest-feed", scope, page)
 		next = &value
 	}
-	items := make([]json.RawMessage, 0, len(entries))
+	ids := make([]uuid.UUID, 0, len(entries))
 	for _, e := range entries {
-		body, err := postDetail(ctx, tx, viewer, e.id)
-		if err != nil {
-			unavailable(w)
-			return
-		}
-		items = append(items, body)
+		ids = append(ids, e.id)
+	}
+	bodies, err := discoveryPosts(ctx, tx, viewer, ids, d)
+	if err != nil || len(bodies) != len(entries) {
+		unavailable(w)
+		return
+	}
+	items := make([]json.RawMessage, 0, len(entries))
+	for _, id := range ids {
+		items = append(items, bodies[id])
 	}
 	if tx.Commit(ctx) != nil {
 		unavailable(w)
@@ -243,19 +252,31 @@ func (a accounts) snapshotPage(w http.ResponseWriter, ctx context.Context, tx pg
 	items := make([]json.RawMessage, 0, d.limit)
 	stop := page.Offset
 	for stop < len(ids) && len(items) < d.limit {
-		id := ids[stop]
-		stop++
-		var body json.RawMessage
-		var err error
-		if d.search {
-			body, err = searchItem(ctx, tx, viewer, id, d.mode, d.term)
-		} else {
-			var candidate bool
-			err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM posts p CROSS JOIN (SELECT $1::uuid id) v WHERE p.id=$2 AND "+feedCandidates+")", viewer, id).Scan(&candidate)
-			if err == nil && candidate {
-				body, err = postDetail(ctx, tx, viewer, id)
+		if !d.search || d.mode == "post" {
+			end := min(len(ids), stop+d.limit-len(items))
+			batch := ids[stop:end]
+			bodies, err := discoveryPosts(ctx, tx, viewer, batch, d)
+			if err != nil {
+				unavailable(w)
+				return
 			}
+			for _, id := range batch {
+				if body, ok := bodies[id]; ok {
+					if d.search {
+						body, err = json.Marshal(map[string]any{"kind": "post", "item": body})
+						if err != nil {
+							unavailable(w)
+							return
+						}
+					}
+					items = append(items, body)
+				}
+			}
+			stop = end
+			continue
 		}
+		body, err := searchItem(ctx, tx, viewer, ids[stop], d.mode, d.term)
+		stop++
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
@@ -263,9 +284,7 @@ func (a accounts) snapshotPage(w http.ResponseWriter, ctx context.Context, tx pg
 			unavailable(w)
 			return
 		}
-		if body != nil {
-			items = append(items, body)
-		}
+		items = append(items, body)
 	}
 	var next *string
 	if stop < len(ids) {
@@ -278,6 +297,36 @@ func (a accounts) snapshotPage(w http.ResponseWriter, ctx context.Context, tx pg
 		return
 	}
 	pageResponse(w, items, next)
+}
+
+func discoveryPosts(ctx context.Context, tx pgx.Tx, viewer uuid.UUID, ids []uuid.UUID, d discovery) (map[uuid.UUID]json.RawMessage, error) {
+	items := make(map[uuid.UUID]json.RawMessage, len(ids))
+	if len(ids) == 0 {
+		return items, nil
+	}
+	statement := "SELECT p.id," + postDetailFields(false) + " AND p.id=ANY($2::uuid[])"
+	args := []any{viewer, ids}
+	if d.search {
+		query := searchSQL("post")
+		statement += " AND " + strings.ReplaceAll(query.match, "$2", "$3")
+		args = append(args, d.term)
+	} else {
+		statement += " AND " + feedCandidates
+	}
+	rows, err := tx.Query(ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var body json.RawMessage
+		if err := rows.Scan(&id, &body); err != nil {
+			return nil, err
+		}
+		items[id] = body
+	}
+	return items, rows.Err()
 }
 
 func collectIDs(rows pgx.Rows, err error) ([]uuid.UUID, error) {

@@ -77,7 +77,8 @@ func moderationCommentDetail(ctx context.Context, tx pgx.Tx, viewer, id uuid.UUI
 		'id',c.id,'postId',c.post_id,'parentCommentId',c.parent_comment_id,
 		'author',jsonb_build_object('id',u.id,'username',u.username,'displayName',u.display_name,'avatarMediaId',NULL),
 		'body',c.body,'deleted',false,'version',c.version,'createdAt',c.created_at,'updatedAt',c.updated_at,
-		'reactionCounts','{}'::jsonb,'myReaction',NULL,'groupHidden',c.group_hidden_at IS NOT NULL,
+		'reactionCounts',jsonb_build_object('like',0,'love',0,'care',0,'haha',0,'wow',0,'sad',0,'angry',0),
+		'myReaction',NULL,'groupHidden',c.group_hidden_at IS NOT NULL,
 		'replyCount',(SELECT count(*) FROM comments reply WHERE reply.parent_comment_id=c.id AND `+moderationCommentVisible("reply")+`),
 		'permissions',jsonb_build_object('canEdit',false,'canDelete',false,'canReact',false,'canReply',false,
 			'canReport',false,'canModerate',true))

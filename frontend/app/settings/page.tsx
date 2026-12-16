@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError, request, type Profile } from '../identity/api';
+import { ThemeControl } from './theme-control';
 
 type Session = { id: string; deviceLabel: string; createdAt: string; isCurrent: boolean };
 type Sessions = { data: Session[]; page: { nextCursor: string | null } };
@@ -78,6 +79,7 @@ export default function Settings() {
     {error && <p role="alert">{error}</p>}
     {!profile && !error && <p role="status">Đang tải…</p>}
     {profile && <>
+      <ThemeControl />
       <form className="identity-form" onSubmit={save}>
         <h2>Hồ sơ</h2>
         <label>Tên hiển thị<input name="displayName" defaultValue={profile.displayName} maxLength={80} required /></label>

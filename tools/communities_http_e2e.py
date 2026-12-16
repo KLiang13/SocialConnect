@@ -26,6 +26,9 @@ def main():
     group=a.call("/groups",201,method="POST",body=body,extra_headers=opts)["data"]
     assert a.call("/groups",200,method="POST",body=body,extra_headers=opts)["data"]["id"]==group["id"]
     g="/groups/"+group["id"]
+    assert a.call("/groups?mine=true", 200)["data"][0]["id"] == group["id"]
+    b.call(g, 403, method="PATCH", body={"description": "Unauthorized edit"})
+    assert a.call(g, 200, method="PATCH", body={"description": "Updated fixture"})["data"]["description"] == "Updated fixture"
     assert b.call(g,200)["data"]["membershipState"] is None
     b.call(g+"/members",403)
     b.call(g+"/posts",404)
@@ -73,6 +76,11 @@ def main():
     b.call(g+"/bans/"+cid,204,method="DELETE")
     assert c.call(g,200)["data"]["membershipState"] is None
     c.call("/posts/"+post["id"],204,method="DELETE")
+    c.call(g + "/membership", 200, method="PUT")
+    c.call(g + "/membership", 204, method="DELETE")
+    assert c.call(g, 200)["data"]["membershipState"] is None
+    a.call(g + "/members/" + bid, 204, method="DELETE")
+    b.call(g + "/members", 403)
     a.call(g,204,method="DELETE")
     b.call(g,404)
 
@@ -81,7 +89,10 @@ def main():
     page=a.call("/pages",201,method="POST",body=page_create,extra_headers=request)["data"]
     assert a.call("/pages",200,method="POST",body=page_create,extra_headers=request)["data"]["id"]==page["id"]
     p="/pages/"+page["id"]
+    assert a.call("/pages?mine=true", 200)["data"][0]["id"] == page["id"]
+    assert a.call(p, 200, method="PATCH", body={"description": "Updated Page fixture"})["data"]["description"] == "Updated Page fixture"
     a.call(p+"/members",200,method="POST",body={"userId":bid,"role":"editor"},extra_headers=key())
+    assert any(member["user"]["id"] == bid for member in a.call(p + "/members", 200)["data"])
     assert b.call(p,200)["data"]["myRole"]=="editor"
     b.call(p+"/members",403)
     b.call(p+"/members",403,method="POST",body={"userId":cid,"role":"admin"},extra_headers=key())
@@ -89,6 +100,9 @@ def main():
     page_post=b.call("/posts",201,method="POST",body={"body":"Page fixture","audience":"public","pageId":page["id"]},extra_headers=key())["data"]
     assert page_post["actor"]=={"kind":"page","page":{"id":page["id"],"slug":"page-fixture","name":"Page Fixture"}}
     assert c.call("/feed?mode=latest",200)["data"][0]["id"]==page_post["id"]
+    assert c.call(p + "/posts", 200)["data"][0]["id"] == page_post["id"]
+    c.call(p + "/follow", 204, method="DELETE")
+    assert not c.call("/feed?mode=latest", 200)["data"]
     a.call(p+"/members/"+bid,200,method="PATCH",body={"role":"admin"})
     a.call(p+"/members/"+aid,403,method="DELETE")
     a.call(p+"/members/"+bid,204,method="DELETE")

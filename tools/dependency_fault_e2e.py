@@ -4,6 +4,7 @@ import json
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from identity_http_e2e import Client
@@ -35,7 +36,8 @@ def wait_health(origin, path, expected, component=None):
 
 
 def verify_dependencies(origin, compose, log):
-    client = Client(origin)
+    port = urlsplit(origin).port
+    client = Client(origin, transport_origin=f"http://127.0.0.1:{port}")
     account_id = make_account(client)["id"]
     post_id = client.call("/posts", 201, method="POST",
                           body={"body": "Disposable backup fixture", "audience": "only_me"},
@@ -48,12 +50,19 @@ def verify_dependencies(origin, compose, log):
             client.call("/feed?mode=ranked", 503)
             client.call("/search?q=fixture", 503)
             client.call("/feed?mode=latest", 200)
-            print("PASS Redis outage: ranked feed and search failed closed; latest feed remained available",
-                  file=log, flush=True)
+            client.call("/posts", 503, method="POST",
+                        body={"body": "Write attempted during Redis outage", "audience": "only_me"},
+                        extra_headers={"Idempotency-Key": str(uuid4())})
         compose("start", service)
         wait_health(origin, "/readyz", 200, service)
         if client.call("/me", 200)["data"]["id"] != account_id:
             raise RuntimeError(f"Session or account changed after {service} restart")
+        if service == "redis":
+            posts = client.call(f"/users/{account_id}/posts", 200)["data"]
+            if [post["id"] for post in posts] != [post_id]:
+                raise RuntimeError("Redis outage left a partially committed post")
+            print("PASS Redis outage: ranked feed, search and write failed closed; latest feed kept working",
+                  file=log, flush=True)
         print(f"PASS {service}: readiness failed, liveness stayed healthy, session recovered", file=log, flush=True)
 
     for _ in range(2):

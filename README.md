@@ -16,6 +16,20 @@ Open [SocialConnect](http://localhost:3000) and register a local account. The se
 
 Run `docker compose logs --tail 100` to inspect startup failures. Use `docker compose down` to stop the application and retain its data.
 
+To try the demo data, run `make seed` immediately after starting a fresh local Compose project, before registering an account. On a successful rerun the seed preserves the existing demo data. For a named Compose project, run `python tools/seed_demo.py --local --project <name>`.
+
+| Account | Role in the demo |
+| --- | --- |
+| `alice@example.test` | Group and Page owner |
+| `bob@example.test` | Alice's friend and Page editor |
+| `carol@example.test` | Follower with a pending private group request |
+| `david@example.test` | User outside Alice's network |
+| `admin@example.test` | Moderator |
+
+The local demo password is `SocialConnectDemo!2026`. Use it only with the synthetic demo accounts.
+
+For a dead-letter outbox event, `python tools/retry_outbox.py --project <name> --event-id <uuid>` queues the specified undelivered event for another attempt after its failure cause has been corrected.
+
 ## Architecture
 
 | Component | Responsibility |
@@ -46,12 +60,17 @@ cd ..
 | `make test` | Go unit tests |
 | `make lint` | Go vet and frontend type checking |
 | `make integration` | PostgreSQL smoke and isolated HTTP regressions |
+| `make contract-observed` | OpenAPI checks and coverage for exchanges exercised by the HTTP regressions |
+| `make contract` | OpenAPI conformance and declared response status-class coverage |
 | `make e2e` | Playwright regressions against disposable Compose stacks |
+| `make benchmark` | HTTP list and WebSocket delivery latency on disposable stacks |
 | `make fault-dependencies` | Dependency outage and recovery, migration replay, backend restart, and PostgreSQL restore |
+| `make fault-concurrency` | Concurrent post replay and duplicate report handling |
+| `make fault-policy-race` | Block and message ordering with PostgreSQL synchronization |
 
 Run a focused browser test with `python tools/browser_suite.py --only pages`, or a focused HTTP test with `python tools/browser_suite.py --suite http --only communities`. The runner logs results under `artifacts/verification/`.
 
-The [acceptance specification](docs/08-ACCEPTANCE.md) defines the release criteria. `make verify` runs the configured checks and fails until the full contract and fault targets are implemented. Benchmark and seed targets are also pending. Use `python tools/check_release.py` to check release evidence.
+The [acceptance specification](docs/08-ACCEPTANCE.md) defines the release criteria. `make verify` runs the configured checks and reports unresolved coverage. Run `python tools/clean_room.py --ref HEAD` to verify a committed snapshot in a fresh Compose project. Use `python tools/check_release.py` to check release evidence.
 
 ## Continue development
 

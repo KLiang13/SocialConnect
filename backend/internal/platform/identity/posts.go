@@ -44,6 +44,13 @@ func postDetail(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID) (json.Ra
 }
 
 func postDetailMode(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID, moderation bool) (json.RawMessage, error) {
+	var body json.RawMessage
+	err := tx.QueryRow(ctx, "SELECT "+postDetailFields(moderation)+" AND p.id=$2", viewer, post).Scan(&body)
+	return body, err
+}
+
+// postDetailFields shares the exact detail projection and live visibility with list reads.
+func postDetailFields(moderation bool) string {
 	visible := postVisible("p", "v")
 	assets := postAssets("p")
 	if moderation {
@@ -51,8 +58,7 @@ func postDetailMode(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID, mode
 		assets = postAssetsURL("p", "'/api/v1/groups/'||p.group_id::text||'/moderation/media/'")
 	}
 
-	var body json.RawMessage
-	statement := `SELECT jsonb_build_object(
+	return `jsonb_build_object(
 		'id',p.id,'actor',` + postActor("p") + `,
 		'group',(SELECT jsonb_build_object('id',g.id,'name',g.name,'slug',g.slug,'visibility',g.visibility,
 			'membershipState',gm.state,'myRole',CASE WHEN gm.state='active' THEN gm.role END) FROM social_groups g WHERE g.id=p.group_id),
@@ -84,9 +90,7 @@ func postDetailMode(ctx context.Context, tx pgx.Tx, viewer, post uuid.UUID, mode
 	) FROM posts p CROSS JOIN (SELECT $1::uuid id) v
 	LEFT JOIN group_members gm ON gm.group_id=p.group_id AND gm.user_id=v.id
 	LEFT JOIN page_members editor ON editor.page_id=p.page_id AND editor.user_id=v.id
-	WHERE p.id=$2 AND ` + visible
-	err := tx.QueryRow(ctx, statement, viewer, post).Scan(&body)
-	return body, err
+	WHERE ` + visible
 }
 
 func (a accounts) showPost(w http.ResponseWriter, r *http.Request) {
