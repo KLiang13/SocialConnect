@@ -56,13 +56,13 @@ def main():
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         env["SOCIALCONNECT_PORT"] = str(reservation.getsockname()[1])
-    env["PYTHON"] = sys.executable
+    env["PYTHON"] = '"' + Path(sys.executable).as_posix() + '"'
 
     with TemporaryDirectory(dir=evidence) as temporary:
         workspace = Path(temporary)
         with ZipFile(io.BytesIO(archive)) as snapshot:
             snapshot.extractall(workspace)
-        make = ["make", 'PYTHON="' + Path(sys.executable).as_posix() + '"']
+        make = ["make"]
         setup = run(make + ["setup"], workspace, env, evidence / "setup.log")
         if not setup:
             return 1
