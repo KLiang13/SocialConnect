@@ -50,30 +50,31 @@ async function signup(context, name) {
   });
 }
 
-async function collect(page) {
-  await page.evaluate(() => new Promise((resolve, reject) => {
-    window.replayEvents = [];
-    const socket = new WebSocket(new URL('/ws', location.href).href.replace(/^http/, 'ws'));
-    const timer = setTimeout(() => reject(new Error('WS ready timeout')), 10000);
-    socket.addEventListener('error', () => {
-      clearTimeout(timer);
-      reject(new Error('WS connection failed'));
-    }, { once: true });
-    socket.addEventListener('message', ({ data }) => {
-      const event = JSON.parse(data);
-      window.replayEvents.push(event);
-      if (event.type === 'ready') {
-        clearTimeout(timer);
-        resolve();
-      }
-    });
-  }));
+// Observe the mounted application's socket, including frames sent during hydration.
+async function openInbox(page) {
+  const events = [];
+  page.once('websocket', socket => {
+    assert.equal(new URL(socket.url()).pathname, '/ws');
+    socket.on('framereceived', ({ payload }) => events.push(JSON.parse(payload)));
+  });
+  await page.goto(origin + '/notifications');
+  async function frame(type, index = 0) {
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const match = events.filter(event => event.type === type)[index];
+      if (match) return match;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw new Error('Missing application WebSocket frame ' + type + ' #' + (index + 1));
+  }
+  await frame('ready');
+  return frame;
 }
 
-async function notificationEvent(page, id) {
-  const handle = await page.waitForFunction(id => window.replayEvents.find(event =>
-    event.type === 'notification.changed' && (!id || event.data.notificationId === id)), id, { timeout: 15000 });
-  return handle.jsonValue();
+async function oneNotice(page) {
+  await page.getByRole('heading', { name: 'Thông báo (1 chưa đọc)', exact: true }).waitFor();
+  await page.getByText('Replay sender đã gửi lời mời kết bạn', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('listitem').count(), 1);
 }
 
 async function health(context, route, expected, component) {
@@ -96,7 +97,7 @@ async function health(context, route, expected, component) {
 }
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_BROWSER_CHANNEL || undefined });
   const trigger = 'sc_replay_' + randomUUID().replaceAll('-', '');
   let installed = false;
   let stopped = false;
@@ -110,9 +111,8 @@ async function main() {
     const receiverID = uuid((await signup(receiver, 'Replay receiver')).id);
     await signup(sender, 'Replay sender');
     const page = await receiver.newPage();
-    await page.goto(origin + '/notifications');
+    const frame = await openInbox(page);
     await page.getByText('Chưa có thông báo.', { exact: true }).waitFor();
-    await collect(page);
 
     sql('CREATE FUNCTION ' + trigger + '() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN ' +
       'RAISE EXCEPTION \'synthetic acknowledgment rollback\'; END $$; CREATE TRIGGER ' + trigger +
@@ -122,30 +122,38 @@ async function main() {
     installed = true;
 
     await call(sender, 'POST', '/friends/requests/' + receiverID, 201);
-    const first = await notificationEvent(page, null);
+    const first = await frame('notification.changed');
     const noticeID = uuid(first.data.notificationId);
     const eventID = uuid(first.eventId);
+    await oneNotice(page);
+    const duplicate = await frame('notification.changed', 1);
+    assert.equal(duplicate.eventId, eventID);
+    assert.equal(duplicate.data.notificationId, noticeID);
+    await oneNotice(page);
+    console.log('PASS repeated raw notification on one live socket, stable event ID, one unread row');
     assert.equal(sql("SELECT count(*) FROM outbox_events WHERE id='" + eventID +
       "' AND delivered_at IS NULL AND payload->>'notificationId'='" + noticeID + "'"), '1');
     await health(receiver, '/readyz', 503, 'unavailable');
     await health(receiver, '/healthz', 200);
     assert.deepEqual((await call(receiver, 'GET', '/notifications', 200)).map(n => n.id), [noticeID]);
 
-    compose('stop', 'backend');
+    // The trigger still prevents acknowledgement. Crash the disposable worker
+    // without giving it an opportunity to drain the pending row on shutdown.
+    compose('kill', '-s', 'SIGKILL', 'backend');
     stopped = true;
     await page.close();
+    assert.equal(sql("SELECT count(*) FROM outbox_events WHERE id='" + eventID +
+      "' AND delivered_at IS NULL"), '1');
     compose('start', 'backend');
     stopped = false;
     await health(receiver, '/healthz', 200);
 
     const recovered = await receiver.newPage();
-    await recovered.goto(origin + '/notifications');
-    await collect(recovered);
-    const replay = await notificationEvent(recovered, noticeID);
+    const afterRestart = await openInbox(recovered);
+    const replay = await afterRestart('notification.changed');
+    assert.equal(replay.data.notificationId, noticeID);
     assert.equal(replay.eventId, eventID);
-    const notice = recovered.getByText('Replay sender đã gửi lời mời kết bạn', { exact: true });
-    await notice.waitFor();
-    assert.equal(await notice.count(), 1);
+    await oneNotice(recovered);
 
     drop();
     await health(receiver, '/readyz', 200);
@@ -153,8 +161,7 @@ async function main() {
       "' AND delivered_at IS NOT NULL"), '1');
     assert.deepEqual((await call(receiver, 'GET', '/notifications', 200)).map(n => n.id), [noticeID]);
     await recovered.reload();
-    await notice.waitFor();
-    assert.equal(await notice.count(), 1);
+    await oneNotice(recovered);
     console.log('PASS outbox acknowledgment rollback, offline restart, stable event ID, one notification, and backlog recovery');
   } finally {
     try {

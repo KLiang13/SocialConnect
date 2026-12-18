@@ -30,6 +30,7 @@ async function submit(page, path, label, status) {
     page.getByRole('button', { name: label, exact: true }).click(),
   ]);
   assert.equal(response.status(), status);
+  console.log('Verified', path, status);
   return response;
 }
 
@@ -47,6 +48,7 @@ async function fillSignup(page, name, address) {
   });
   try {
     const registration = await browser.newContext();
+    registration.setDefaultTimeout(15000);
     const page = await registration.newPage();
     await page.goto(origin + '/login');
     await toggle(page);
@@ -62,6 +64,7 @@ async function fillSignup(page, name, address) {
     await registration.close();
 
     const guest = await browser.newContext();
+    guest.setDefaultTimeout(15000);
     assert.equal((await guest.request.get(origin + '/api/v1/me')).status(), 401);
     const duplicate = await guest.newPage();
     await duplicate.goto(origin + '/register');
@@ -85,8 +88,16 @@ async function fillSignup(page, name, address) {
     assert.deepEqual({ code: missing.code, message: missing.message }, { code, message });
     await duplicate.getByLabel('Email').fill(email);
     await duplicate.getByLabel('Mật khẩu', { exact: true }).fill(password);
-    const validLogin = await submit(duplicate, 'login', 'Đăng nhập', 200);
-    const body = await validLogin.text();
+    // Read the real server response before the form redirects and Chrome
+    // discards the unread body. Forward its status, cookies and JSON intact.
+    let body;
+    await duplicate.route(origin + '/api/v1/auth/login', async route => {
+      const response = await route.fetch({ timeout: 10000, maxRedirects: 0 });
+      body = await response.text();
+      await route.fulfill({ response });
+    }, { times: 1 });
+    await submit(duplicate, 'login', 'Đăng nhập', 200);
+    assert.equal(JSON.parse(body).data.username, username);
     assert.equal(body.includes(password), false);
     assert.equal(/"[^"]*(password|token|secret|hash)[^"]*"\s*:/i.test(body), false);
     await duplicate.waitForURL(origin + '/');

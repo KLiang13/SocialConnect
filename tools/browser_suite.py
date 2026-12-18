@@ -30,6 +30,8 @@ CASES = {
     "reports": "reports_browser_e2e.cjs",
     "theme": "theme_browser_e2e.cjs",
     "auth-forms": "auth_forms_browser_e2e.cjs",
+    "settings": "settings_browser_e2e.cjs",
+    "demo-seed": None,
     "shell": "shell_browser_e2e.cjs",
 }
 HTTP_CASES = {
@@ -112,7 +114,7 @@ def scenario(name, project, build_project, output, suite):
             test.append("--disposable")
         if suite == "contract":
             env["SOCIALCONNECT_CONTRACT_LOG"] = str(output / f"{name}.jsonl")
-    elif suite == "browser":
+    elif suite == "browser" and CASES[name]:
         test = ["node", str(ROOT / "tools" / CASES[name]), origin]
         if name == "reports":
             test.append(project)
@@ -136,7 +138,29 @@ def scenario(name, project, build_project, output, suite):
             def stack(*args, capture=False):
                 return run(compose + list(args), env=env, log=log, stdin=override, capture=capture)
 
-            if name == "dependencies":
+            if name == "demo-seed":
+                seed = [sys.executable, "tools/seed_demo.py", "--local", "--project", project]
+
+                def counts():
+                    # Count actual rows, not the planner's table statistics.
+                    return stack("exec", "-T", "postgres", "psql", "-XqAt", "-U", "socialconnect",
+                                 "-d", "socialconnect", "-v", "ON_ERROR_STOP=1", "-c", """
+                        SELECT relname, (xpath('/row/n/text()', query_to_xml(
+                            format('SELECT count(*) AS n FROM public.%I', relname),
+                            false, true, '')))[1]::text
+                        FROM pg_stat_user_tables WHERE schemaname='public' ORDER BY relname
+                    """, capture=True).strip()
+
+                run(seed, env=env, log=log)
+                before = counts()
+                run(seed, env=env, log=log)
+                after = counts()
+                if "users|5" not in before.splitlines() or before != after:
+                    raise RuntimeError("Demo user count or second seed row count mismatch")
+                print(before, "PASS identical table counts on seed rerun", sep="\n", file=log)
+                run([sys.executable, "tools/demo_smoke.py", "--origin", origin, "--disposable"],
+                    env=env, log=log)
+            elif name == "dependencies":
                 verify_dependencies(origin, stack, log)
             elif name == "concurrency":
                 verify_concurrency(origin, log, stack)

@@ -4,6 +4,7 @@ package deps
 import (
 	"context"
 	"errors"
+	"net"
 	"net/url"
 	"os"
 	"time"
@@ -58,8 +59,19 @@ func MediaStore() (*minio.Client, string) {
 	if err != nil || endpoint.Host == "" || (endpoint.Scheme != "http" && endpoint.Scheme != "https") || bucket == "" || key == "" || secret == "" {
 		return nil, bucket
 	}
+	secure := endpoint.Scheme == "https"
+	transport, err := minio.DefaultTransport(secure)
+	if err != nil {
+		return nil, bucket
+	}
+	// Fail promptly when storage is down without limiting the duration of
+	// a healthy transfer. The upload handler owns the overall body deadline.
+	transport.DialContext = (&net.Dialer{Timeout: 2 * time.Second, KeepAlive: 30 * time.Second}).DialContext
+	transport.TLSHandshakeTimeout = 2 * time.Second
+	transport.ResponseHeaderTimeout = 3 * time.Second
 	client, err := minio.New(endpoint.Host, &minio.Options{
-		Creds: credentials.NewStaticV4(key, secret, ""), Secure: endpoint.Scheme == "https",
+		Creds: credentials.NewStaticV4(key, secret, ""), Secure: secure,
+		Transport: transport, MaxRetries: 2,
 	})
 	if err != nil {
 		return nil, bucket

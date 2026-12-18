@@ -22,6 +22,7 @@ async function signup(page, label) {
   const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_BROWSER_CHANNEL || undefined });
   try {
     const [admin, actor, reporter] = await Promise.all(Array.from({ length: 3 }, async () => (await browser.newContext()).newPage()));
+    for (const page of [admin, actor, reporter]) page.setDefaultTimeout(15000);
     const adminName = await signup(admin, 'Kiểm duyệt thử nghiệm');
     await signup(actor, 'Tác giả thử nghiệm');
     await signup(reporter, 'Người báo cáo thử nghiệm');
@@ -42,13 +43,23 @@ async function signup(page, label) {
     await reporter.getByRole('link', { name: 'Xem báo cáo của tôi' }).click();
     await reporter.getByText('Đang chờ', { exact: true }).waitFor();
     assert.equal(await reporter.getByText('Nội dung bằng chứng thử nghiệm', { exact: true }).count(), 0);
+    await reporter.goto(origin + '/admin/reports');
+    await reporter.getByRole('alert').waitFor();
+    assert.equal(await reporter.getByRole('listitem').count(), 0);
     await admin.goto(origin + '/admin/reports');
+    const filter = admin.getByLabel('Trạng thái báo cáo');
+    await filter.selectOption('resolved');
+    await admin.getByText('Không có báo cáo.').waitFor();
+    await filter.selectOption('dismissed');
+    await admin.getByText('Không có báo cáo.').waitFor();
+    await filter.selectOption('open');
     await admin.getByRole('link', { name: 'Bài viết · Thư rác', exact: true }).click();
     const detail = admin.url();
     await admin.getByRole('region', { name: 'Bằng chứng' }).getByText('Nội dung bằng chứng thử nghiệm').waitFor();
     await reporter.goto(detail);
     await reporter.getByRole('main').getByRole('alert').waitFor();
     assert.equal(await reporter.getByRole('region', { name: 'Bằng chứng' }).count(), 0);
+    console.log('PASS UI39/UI40 private reporter status, queue filters, detail and non-admin denial');
     await admin.getByRole('button', { name: 'Ẩn nội dung', exact: true }).click();
     await admin.getByLabel('Lý do xử lý').fill('Ẩn nội dung kiểm thử');
     await admin.getByRole('button', { name: 'Xác nhận ẩn nội dung', exact: true }).click();

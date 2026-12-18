@@ -3,12 +3,12 @@
 import json
 import time
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 from identity_http_e2e import Client
-from profile_media_http_e2e import make_account
+from profile_media_http_e2e import fetch, fixture_png, make_account, upload
 
 
 def wait_health(origin, path, expected, component=None):
@@ -39,13 +39,26 @@ def verify_dependencies(origin, compose, log):
     port = urlsplit(origin).port
     client = Client(origin, transport_origin=f"http://127.0.0.1:{port}")
     account_id = make_account(client)["id"]
+    original = fixture_png()
+    asset = upload(client, original, purpose="post")["data"]
+    media = origin + asset["url"]
     post_id = client.call("/posts", 201, method="POST",
-                          body={"body": "Disposable backup fixture", "audience": "only_me"},
+                          body={"body": "Disposable backup fixture", "audience": "only_me", "mediaIds": [asset["id"]]},
                           extra_headers={"Idempotency-Key": str(uuid4())})["data"]["id"]
     for service in ("postgres", "redis", "minio"):
         compose("stop", service)
         wait_health(origin, "/readyz", 503, service)
         wait_health(origin, "/healthz", 200)
+        if service in ("postgres", "minio"):
+            body, headers = fetch(client, Request(media, headers={"Range": "bytes=0-0"}), 503)
+            if headers.get("Content-Range") or json.loads(body)["error"]["code"] != "DEPENDENCY_UNAVAILABLE":
+                raise RuntimeError("Outage exposed media or unexpected error")
+            if upload(client, original, expected=503)["error"]["code"] != "DEPENDENCY_UNAVAILABLE":
+                raise RuntimeError("Upload was not rejected during outage")
+            if service == "postgres":
+                client.call("/me", 503)
+                client.call("/me", 503, method="PATCH", body={"bio": "Outage write"})
+            print(f"PASS {service}: denied Range and upload during outage", file=log, flush=True)
         if service == "redis":
             client.call("/feed?mode=ranked", 503)
             client.call("/search?q=fixture", 503)
@@ -55,8 +68,11 @@ def verify_dependencies(origin, compose, log):
                         extra_headers={"Idempotency-Key": str(uuid4())})
         compose("start", service)
         wait_health(origin, "/readyz", 200, service)
-        if client.call("/me", 200)["data"]["id"] != account_id:
+        account = client.call("/me", 200)["data"]
+        if account["id"] != account_id or account["bio"] == "Outage write":
             raise RuntimeError(f"Session or account changed after {service} restart")
+        if fetch(client, Request(media), 200)[0] != original:
+            raise RuntimeError(f"Private attachment changed after {service} restart")
         if service == "redis":
             posts = client.call(f"/users/{account_id}/posts", 200)["data"]
             if [post["id"] for post in posts] != [post_id]:
@@ -73,6 +89,9 @@ def verify_dependencies(origin, compose, log):
         raise RuntimeError("Session or account changed after backend restart")
     if client.call(f"/posts/{post_id}", 200)["data"]["id"] != post_id:
         raise RuntimeError("Post did not survive the restart")
+    if fetch(client, Request(media), 200)[0] != original:
+        raise RuntimeError("Media did not survive backend restart")
+    upload(client, original)
     print("PASS migration replay and backend restart preserved the session", file=log, flush=True)
 
     compose("exec", "-T", "postgres", "sh", "-ec", """

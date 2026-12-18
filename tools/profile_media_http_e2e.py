@@ -84,6 +84,8 @@ def main():
     assert viewer.call("/users/" + person["id"], 200)["data"] == profile
     upload(owner, b"<svg xmlns='http://www.w3.org/2000/svg'></svg>", 415)
     raw = fixture_png()
+    upload(owner, raw.ljust((10 << 20) + 1, b"\0"), 413)
+    print("PASS rejected invalid image type and oversized PNG")
     media = upload(owner, raw)["data"]
     url = args.origin + media["url"]
     assert "objectKey" not in media and media["width"] == media["height"] == 1

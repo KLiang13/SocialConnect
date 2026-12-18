@@ -30,7 +30,22 @@ async function signup(page, label) {
     await a.getByRole('button', { name: 'Lưu Trang', exact: true }).click();
     await a.waitForURL('**/pages/*');
     const pageURL = a.url();
-    await b.goto(pageURL);
+    for (const page of [a, b]) page.setDefaultTimeout(15000);
+    await a.goto(origin + '/pages');
+    await a.getByRole('link', { name: 'Trang công khai kiểm thử' }).waitFor();
+    await Promise.all([
+      a.waitForResponse(r => r.url() === origin + '/api/v1/pages?mine=true' && r.ok()),
+      a.getByRole('button', { name: 'Trang của tôi' }).click(),
+    ]);
+    await a.getByRole('link', { name: 'Trang công khai kiểm thử' }).click();
+    await a.waitForURL(pageURL);
+    await b.goto(origin + '/pages');
+    await b.getByRole('button', { name: 'Trang của tôi' }).click();
+    await b.getByText('Không có Trang.').waitFor();
+    await b.getByRole('button', { name: 'Khám phá' }).click();
+    await b.getByRole('link', { name: 'Trang công khai kiểm thử' }).click();
+    await b.waitForURL(pageURL);
+    console.log('PASS UI35 Page creation, discovery, owner and outsider directories');
     await b.getByRole('button', { name: 'Theo dõi Trang', exact: true }).click();
     await b.getByRole('button', { name: 'Bỏ theo dõi Trang', exact: true }).waitFor();
     assert.equal(await b.getByRole('button', { name: 'Đăng với tư cách Trang' }).count(), 0);
