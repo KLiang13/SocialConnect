@@ -4,7 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ApiError, request, type Profile } from '../identity/api';
 
-type Peer = Pick<Profile, 'id' | 'username' | 'displayName'>;
+import { Community, Avatar, Icon } from '../../components/community/Community';
+import s from '../../components/community/community.module.css';
+
+type Peer = Pick<Profile, 'id' | 'username' | 'displayName' | 'avatarMediaId'>;
 type Tab = 'friends' | 'incoming' | 'outgoing' | 'suggestions' | 'blocks';
 type Page = { data: (Peer | { peer: Peer })[]; page: { nextCursor: string | null } };
 const labels: Record<Tab, string> = {
@@ -60,6 +63,15 @@ export default function Friends() {
     finally { setBusy(false); }
   }
 
+  async function chat(peerId: string) {
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      const {data} = await request<{data:{id:string}}>('/conversations/direct', 'POST', {peerId});
+      window.location.assign('/messages/' + data.id);
+    } catch (e) { fault(e); setBusy(false); }
+  }
+
   async function more() {
     if (!cursor || busy) return;
     setBusy(true); setError('');
@@ -74,26 +86,31 @@ export default function Friends() {
     finally { setBusy(false); }
   }
 
-  return <main className="starter"><section className="starter-card">
-    <Link href="/">SocialConnect</Link><h1>Kết nối</h1>
-    <nav aria-label="Danh sách kết nối" className="edge-controls">
+  return <Community>
+    <h1>Kết nối</h1>
+    <nav aria-label="Danh sách kết nối" className={s.tabs}>
       {(Object.keys(labels) as Tab[]).map(key =>
         <button key={key} type="button" aria-pressed={key === tab} disabled={busy}
           onClick={() => { setLoading(true); setTab(key); if (key === tab) setRevision(v => v + 1); }}>{labels[key]}</button>)}
     </nav>
     {loading && <p role="status">Đang tải…</p>}
-    {error && <p role="alert">{error}</p>}
-    {!loading && !error && items.length === 0 && <p>Danh sách trống.</p>}
-    <ul className="edge-list">{items.map(peer => <li key={peer.id}>
-      {tab === 'blocks' ? <span>{peer.displayName} · @{peer.username}</span> : <Link href={'/u/' + peer.username}>{peer.displayName}</Link>}
-      <div className="edge-controls">
-        {tab === 'incoming' && <button type="button" disabled={busy} onClick={() => void act('/friends/' + peer.id, 'PUT')}>Chấp nhận</button>}
+    {error && <p role="alert">{error} <button onClick={() => window.location.reload()}>Thử lại</button></p>}
+    {!loading && !error && items.length === 0 && <div className={s.empty}><Icon name="people"/><p>Danh sách trống.</p>{tab === 'friends' && <Link href="/search">Tìm bạn trên PTIT Social →</Link>}</div>}
+    <ul className={s.list}>{items.map(peer => <li className={s.row} key={peer.id}>
+      {tab === 'blocks' ? <span>{peer.displayName} · @{peer.username}</span> : <Link className={s.mini} href={'/u/' + peer.username}><Avatar person={peer}/><span>{peer.displayName}<small>@{peer.username}</small></span></Link>}
+      <div className={s.actions}>
+        {tab === 'incoming' && <button className={s.primary} type="button" disabled={busy} onClick={() => void act('/friends/' + peer.id, 'PUT')}>Chấp nhận</button>}
         {(tab === 'incoming' || tab === 'outgoing') && <button type="button" disabled={busy} onClick={() => void act('/friends/requests/' + peer.id, 'DELETE')}>{tab === 'incoming' ? 'Từ chối' : 'Hủy lời mời'}</button>}
-        {tab === 'suggestions' && <button type="button" disabled={busy} onClick={() => void act('/friends/requests/' + peer.id, 'POST')}>Kết bạn</button>}
-        {tab === 'friends' && <button type="button" disabled={busy} onClick={() => void act('/friends/' + peer.id, 'DELETE')}>Hủy kết bạn</button>}
+        {tab === 'suggestions' && <button className={s.primary} type="button" disabled={busy} onClick={() => void act('/friends/requests/' + peer.id, 'POST')}>Kết bạn</button>}
+        {tab === 'friends' && <>
+          <button type="button" disabled={busy} className={s.message} onClick={() => void chat(peer.id)}><Icon name="chat"/> Nhắn tin</button>
+          <button type="button" disabled={busy} onClick={() => {
+            if (window.confirm('Hủy kết bạn với ' + peer.displayName + '?')) void act('/friends/' + peer.id, 'DELETE');
+          }}>Hủy kết bạn</button>
+        </>}
         {tab === 'blocks' && <button type="button" disabled={busy} onClick={() => void act('/blocks/' + peer.id, 'DELETE')}>Bỏ chặn</button>}
       </div>
     </li>)}</ul>
     {cursor && <button type="button" disabled={busy} onClick={() => void more()}>Xem thêm</button>}
-  </section></main>;
+  </Community>;
 }

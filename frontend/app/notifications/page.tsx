@@ -5,15 +5,19 @@ import Link from 'next/link';
 import { ApiError, request } from '../identity/api';
 import { useLiveAccess } from '../identity/live';
 
-const labels = {
-  friend_request: 'đã gửi lời mời kết bạn', friend_accept: 'đã chấp nhận lời mời kết bạn',
-  post_reaction: 'đã bày tỏ cảm xúc về bài viết', post_comment: 'đã bình luận',
-  comment_reply: 'đã trả lời bình luận', post_share: 'đã chia sẻ bài viết',
-  group_request: 'đã gửi yêu cầu tham gia nhóm', group_approve: 'đã duyệt yêu cầu tham gia nhóm',
-};
-type Notice = { id: string; kind: keyof typeof labels; actor: { displayName: string };
+import { Community, Avatar, Icon, noticeLabels as labels } from '../../components/community/Community';
+import s from '../../components/community/community.module.css';
+type Notice = { id: string; kind: keyof typeof labels; actor: { displayName: string; avatarMediaId: string | null };
   readAt: string | null; createdAt: string; link: string };
 type Page = { data: Notice[]; page: { nextCursor: string | null } };
+
+function timestamp(value: string) {
+  const minutes = Math.floor((Date.now() - Date.parse(value)) / 60000);
+  if (minutes < 1) return 'Vừa xong';
+  if (minutes < 60) return minutes + ' phút trước';
+  if (minutes < 1440) return Math.floor(minutes/60) + ' giờ trước';
+  return new Date(value).toLocaleDateString('vi-VN', {day:'numeric', month:'long', year:'numeric'});
+}
 
 export default function Notifications() {
   const [page, setPage] = useState<Page | null>(null);
@@ -50,29 +54,30 @@ export default function Notifications() {
     finally { setBusy(false); }
   }
 
-  return <main className="starter"><section className="starter-card">
-    <Link href="/">SocialConnect</Link><h1>Thông báo{count ? ' (' + count + ' chưa đọc)' : ''}</h1>
-    <div className="edge-controls">
+  return <Community>
+    <h1>Thông báo <span className={s.muted}>{count ? ' (' + count + ' chưa đọc)' : ''}</span></h1>
+    <div className={s.tabs + " " + s.filters}>
       <button type="button" aria-pressed={!unread} onClick={() => setUnread(false)}>Tất cả</button>
       <button type="button" aria-pressed={unread} onClick={() => setUnread(true)}>Chưa đọc</button>
       <button type="button" disabled={busy || !count} onClick={() => void mark()}>Đánh dấu đã đọc tất cả</button>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{error} <button disabled={busy} onClick={() => void reload(true)}>Tải lại</button></p>}
     {!page && !error && <p role="status">Đang tải…</p>}
-    {page?.data.length === 0 && <p>Chưa có thông báo.</p>}
-    <ul className="edge-list">{page?.data.map(notice => <li key={notice.id}>
+    {page?.data.length === 0 && <div className={s.empty}><Icon name="bell"/><p>Chưa có thông báo.</p></div>}
+    <ul className={s.list}>{page?.data.map(notice => <li key={notice.id} className={s.notice + (notice.readAt ? '' : ' ' + s.unread)}>
+      <Avatar person={notice.actor}/><div className={s.details}>
       <Link href={notice.link}>{notice.actor.displayName} {labels[notice.kind]}</Link>
-      <time dateTime={notice.createdAt}>{new Date(notice.createdAt).toLocaleString('vi-VN')}</time>
-      {!notice.readAt && <button type="button" disabled={busy} onClick={() => void mark(notice.id)}>Đánh dấu đã đọc</button>}
+      <time dateTime={notice.createdAt} title={new Date(notice.createdAt).toLocaleString('vi-VN')}>{timestamp(notice.createdAt)}</time></div>
+      {!notice.readAt && <button className={s.dot} aria-label="Đánh dấu đã đọc" title="Đánh dấu đã đọc" type="button" disabled={busy} onClick={() => void mark(notice.id)} />}
     </li>)}</ul>
     {page?.page.nextCursor && <button type="button" disabled={busy} onClick={async () => {
       const current = generation.current;
       setBusy(true);
       try {
         const next = await request<Page>(path + '&cursor=' + encodeURIComponent(page.page.nextCursor!));
-        if (current === generation.current) setPage({ ...next, data: [...page.data, ...next.data] });
-      } catch (e) { setError(e instanceof Error ? e.message : 'Không thể tải thêm.'); }
+        if (current === generation.current) setPage({ ...next, data: Array.from(new Map([...page.data, ...next.data].map(n => [n.id,n])).values()) });
+      } catch (e) { if (current === generation.current) setError(e instanceof Error ? e.message : 'Không thể tải thêm.'); }
       finally { setBusy(false); }
     }}>Xem thêm thông báo</button>}
-  </section></main>;
+  </Community>;
 }
