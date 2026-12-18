@@ -1220,19 +1220,13 @@
                 "schema": {
                   "const": "bytes"
                 },
-                "required": false
-              },
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": false
+                "required": true
               },
               "Cache-Control": {
                 "schema": {
                   "const": "private, no-store"
                 },
-                "required": false
+                "required": true
               }
             },
             "content": {
@@ -1275,19 +1269,19 @@
                 "schema": {
                   "const": "bytes"
                 },
-                "required": false
-              },
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": false
+                "required": true
               },
               "Cache-Control": {
                 "schema": {
                   "const": "private, no-store"
                 },
-                "required": false
+                "required": true
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
               }
             },
             "content": {
@@ -1337,7 +1331,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "required": false
+                "required": true
               }
             }
           },
@@ -10821,19 +10815,13 @@
                 "schema": {
                   "const": "bytes"
                 },
-                "required": false
-              },
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": false
+                "required": true
               },
               "Cache-Control": {
                 "schema": {
                   "const": "private, no-store"
                 },
-                "required": false
+                "required": true
               }
             },
             "content": {
@@ -10876,19 +10864,19 @@
                 "schema": {
                   "const": "bytes"
                 },
-                "required": false
-              },
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": false
+                "required": true
               },
               "Cache-Control": {
                 "schema": {
                   "const": "private, no-store"
                 },
-                "required": false
+                "required": true
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
               }
             },
             "content": {
@@ -10938,7 +10926,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "required": false
+                "required": true
               }
             }
           },
@@ -11033,19 +11021,13 @@
                 "schema": {
                   "const": "bytes"
                 },
-                "required": false
-              },
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": false
+                "required": true
               },
               "Cache-Control": {
                 "schema": {
                   "const": "private, no-store"
                 },
-                "required": false
+                "required": true
               }
             },
             "content": {
@@ -11088,19 +11070,19 @@
                 "schema": {
                   "const": "bytes"
                 },
-                "required": false
-              },
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                },
-                "required": false
+                "required": true
               },
               "Cache-Control": {
                 "schema": {
                   "const": "private, no-store"
                 },
-                "required": false
+                "required": true
+              },
+              "Content-Range": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": true
               }
             },
             "content": {
@@ -11150,7 +11132,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "required": false
+                "required": true
               }
             }
           },
@@ -11201,16 +11183,6 @@
         "responses": {
           "200": {
             "description": "Healthy",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Health"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -14206,7 +14178,7 @@
             "schema": {
               "type": "string"
             },
-            "required": false
+            "required": true
           }
         }
       }

@@ -29,6 +29,7 @@ CASES = {
     "pages": "pages_browser_e2e.cjs",
     "reports": "reports_browser_e2e.cjs",
     "theme": "theme_browser_e2e.cjs",
+    "auth-forms": "auth_forms_browser_e2e.cjs",
 }
 HTTP_CASES = {
     "identity": "identity_http_e2e.py", "profile-media": "profile_media_http_e2e.py",
@@ -40,8 +41,9 @@ HTTP_CASES = {
 SUITES = {
     "browser": CASES,
     "http": HTTP_CASES,
-    "contract": HTTP_CASES,
-    "fault": {"dependencies": None, "concurrency": None, "policy-race": None, "outbox-retry": None},
+    "contract": {**HTTP_CASES, "denials": "contract_denials_e2e.py", "read-outage": None, "write-outage": None},
+    "fault": {"dependencies": None, "concurrency": None, "policy-race": None, "admin-policy-race": None,
+              "ledger-rollback": None, "outbox-retry": None, "media-gc": None},
     "benchmark": {"http-latency": None, "ws-latency": None},
 }
 
@@ -100,8 +102,8 @@ def scenario(name, project, build_project, output, suite):
         f"  backend:\n    image: {build_project}-backend:latest\n"
         f"  frontend:\n    image: {build_project}-frontend:latest\n"
     )
-    if suite in ("http", "contract"):
-        test = [sys.executable, str(ROOT / "tools" / HTTP_CASES[name]), "--origin", origin]
+    if suite in ("http", "contract") and SUITES[suite][name]:
+        test = [sys.executable, str(ROOT / "tools" / SUITES[suite][name]), "--origin", origin]
         if name in ("reports", "stories"):
             test.extend(["--project", project, "--env-file", ".env.example"])
         else:
@@ -122,17 +124,30 @@ def scenario(name, project, build_project, output, suite):
             run(compose + ["up", "-d", "--no-build"], env=env, log=log, stdin=override)
             wait_ready(origin)
             if suite == "contract":
+                samples = output / f"{name}.jsonl"
                 for path in ("/healthz", "/readyz"):
                     request = Request(origin + path)
                     with urlopen(request, timeout=5) as response:
-                        observe(request, response, response.read(), env["SOCIALCONNECT_CONTRACT_LOG"])
+                        observe(request, response, response.read(), samples)
             def stack(*args, capture=False):
                 return run(compose + list(args), env=env, log=log, stdin=override, capture=capture)
 
             if name == "dependencies":
                 verify_dependencies(origin, stack, log)
             elif name == "concurrency":
-                verify_concurrency(origin, log)
+                verify_concurrency(origin, log, stack)
+            elif name == "ledger-rollback":
+                from ledger_rollback_e2e import verify_ledger_rollback
+
+                verify_ledger_rollback(origin, stack, log)
+            elif name == "read-outage":
+                from contract_read_outage import verify_read_outage
+
+                verify_read_outage(origin, stack, samples, log)
+            elif name == "write-outage":
+                from contract_write_outage import verify_write_outage
+
+                verify_write_outage(origin, stack, samples, log)
             elif name == "outbox-retry":
                 from outbox_recovery_e2e import verify_outbox_recovery
 
@@ -141,8 +156,15 @@ def scenario(name, project, build_project, output, suite):
                          "--project", project, "--event-id", event_id], env=env, log=log)
 
                 verify_outbox_recovery(origin, stack, retry, log)
-            elif name == "policy-race":
-                from policy_race_e2e import verify_policy_race
+            elif name == "media-gc":
+                from media_gc_e2e import verify_media_gc
+
+                verify_media_gc(run, project, env, log)
+            elif name in ("policy-race", "admin-policy-race"):
+                if name == "admin-policy-race":
+                    from admin_policy_race_e2e import verify_admin_policy_race as verify
+                else:
+                    from policy_race_e2e import verify_policy_race as verify
 
                 with TemporaryDirectory(dir=output) as temporary:
                     config = Path(temporary) / "compose.yaml"
@@ -156,7 +178,7 @@ def scenario(name, project, build_project, output, suite):
                                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                                 text=True, encoding="utf-8")
 
-                    verify_policy_race(origin, open_db, log)
+                    verify(origin, open_db, log)
             elif name == "http-latency":
                 from benchmark_e2e import verify_benchmark
 

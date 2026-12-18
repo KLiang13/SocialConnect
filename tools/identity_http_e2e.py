@@ -10,8 +10,9 @@ from runtime_contract import observe
 
 
 class Client:
-    def __init__(self, origin, *, transport_origin=None):
+    def __init__(self, origin, *, transport_origin=None, contract_log=None):
         self.origin = origin
+        self.contract_log = contract_log
         # Compose publishes its test port on IPv4. Keep the browser Origin header intact.
         self.transport_origin = transport_origin or (
             "http://127.0.0.1:" + origin.removeprefix("http://localhost:")
@@ -31,7 +32,7 @@ class Client:
             raise SystemExit(f"{method} {path}: expected {expected}, received {status}")
         return payload
 
-    def exchange(self, path, *, body=None, method="GET", origin=None, extra_headers=None):
+    def exchange(self, path, *, body=None, method="GET", origin=None, extra_headers=None, discard_status=None):
         headers = dict(extra_headers or {})
         if method != "GET":
             headers["Origin"] = self.origin if origin is None else origin
@@ -47,8 +48,10 @@ class Client:
         except HTTPError as error:
             res = error
         with res:
+            if res.status == discard_status:
+                return res.status, None
             payload = res.read()
-            observe(req, res, payload)
+            observe(req, res, payload, self.contract_log)
             return res.status, json.loads(payload) if payload else None
 
 

@@ -39,10 +39,25 @@ def fetch(client, req, expected):
         response = error
     with response:
         payload = response.read()
-        observe(req, response, payload)
+        observe(req, response, payload, client.contract_log)
         if response.status != expected:
             raise SystemExit(f"{req.get_method()} {req.selector}: expected {expected}, got {response.status}")
         return payload, response.headers
+
+
+def check_ranges(client, url):
+    raw = fixture_png()
+    part, headers = fetch(client, Request(url, headers={"Range": "bytes=0-0"}), 206)
+    assert part == raw[:1] and headers["Content-Range"] == f"bytes 0-0/{len(raw)}"
+    assert headers["Accept-Ranges"] == "bytes" and headers["Cache-Control"] == "private, no-store"
+    _, headers = fetch(client, Request(url, headers={"Range": "bytes=0-1,4-5"}), 416)
+    assert headers["Content-Range"] == f"bytes */{len(raw)}"
+
+
+def check_denied_range(client, url, expected=404):
+    for value in ("bytes=0-0", "bytes=0-1,4-5"):
+        _, headers = fetch(client, Request(url, headers={"Range": value}), expected)
+        assert headers.get("Content-Range") is None and headers.get("Accept-Ranges") is None
 
 
 def make_account(client):
@@ -78,16 +93,14 @@ def main():
     updated = owner.call("/me", 200, method="PATCH", body={"avatarMediaId": media["id"], "bio": "Updated"})["data"]
     assert updated["avatarMediaId"] == media["id"] and updated["bio"] == "Updated"
     assert fetch(viewer, Request(url), 200)[0] == raw
-    part, headers = fetch(viewer, Request(url, headers={"Range": "bytes=0-0"}), 206)
-    assert part == raw[:1] and headers["Content-Range"] == f"bytes 0-0/{len(raw)}"
-    fetch(viewer, Request(url, headers={"Range": "bytes=0-1,4-5"}), 416)
+    check_ranges(viewer, url)
     viewer.call("/follows/" + person["id"], 204, method="PUT")
     viewer.call("/follows/" + person["id"], 204, method="PUT")
     assert viewer.call("/users/" + person["id"], 200)["data"]["relationship"]["following"]
     owner.call("/blocks/" + visitor["id"], 204, method="PUT")
     viewer.call("/users/" + person["id"], 404)
     viewer.call("/follows/" + person["id"], 404, method="PUT")
-    fetch(viewer, Request(url), 404)
+    check_denied_range(viewer, url)
     owner.call("/blocks/" + visitor["id"], 204, method="DELETE")
     assert not viewer.call("/users/" + person["id"], 200)["data"]["relationship"]["following"]
     viewer.call("/follows/" + person["id"], 204, method="DELETE")

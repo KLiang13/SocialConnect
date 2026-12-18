@@ -287,7 +287,9 @@ func (m *mediaService) upload(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	ctx := r.Context()
+	// An uncommitted upload must finish well before the orphan retention window.
+	ctx, cancelUpload := context.WithTimeout(r.Context(), 4*time.Minute)
+	defer cancelUpload()
 	key := uuid.NewString()
 	if _, err = m.store.PutObject(ctx, m.bucket, key, io.NewSectionReader(file, 0, size), size,
 		minio.PutObjectOptions{ContentType: view.MIME}); err != nil {

@@ -42,15 +42,15 @@ export default function IdentityForm({ signup = false }: { signup?: boolean }) {
       <section className="starter-card">
         <p className="brand">SocialConnect</p>
         <h1>{title}</h1>
-        <form className="identity-form" onSubmit={submit} aria-busy={busy}>
+        <form method="post" className="identity-form" onSubmit={submit} aria-busy={busy}>
           {signup && <>
             <label>Tên hiển thị<input name="displayName" autoComplete="name" maxLength={80} required /></label>
             <label>Tên người dùng<input name="username" autoComplete="username" autoCapitalize="none" pattern="[a-z0-9_]{3,30}" required /></label>
           </>}
           <label>Email<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-          <label>Mật khẩu<input name="password" type={visible ? 'text' : 'password'} minLength={12} maxLength={128}
+          <label>Mật khẩu<input id="identity-password" name="password" type={visible ? 'text' : 'password'} minLength={signup ? 12 : 1} maxLength={256}
             autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
-          <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible}>
+          <button type="button" onClick={() => setVisible(!visible)} aria-pressed={visible} aria-controls="identity-password">
             {visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
           </button>
           {error && <p role="alert">{error}</p>}

@@ -5,7 +5,7 @@ import uuid
 from urllib.request import Request
 
 from identity_http_e2e import Client
-from profile_media_http_e2e import fetch, fixture_png, make_account, upload
+from profile_media_http_e2e import check_denied_range, fetch, fixture_png, make_account, upload
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
     assert viewer.call("/saved", 200)["data"] == []
     viewer.call(path + "/save", 404, method="PUT")
     viewer.call(path + "/save", 204, method="DELETE")
-    fetch(viewer, Request(image), 404)
+    check_denied_range(viewer, image)
     owner.call(path, 204, method="DELETE")
     owner.call(path, 204, method="DELETE")
     owner.call(path, 404)

@@ -5,7 +5,7 @@ from urllib.request import Request
 from uuid import uuid4
 
 from identity_http_e2e import Client
-from profile_media_http_e2e import make_account, upload, fixture_png, fetch
+from profile_media_http_e2e import make_account, upload, fixture_png, fetch, check_ranges, check_denied_range
 
 
 def key():
@@ -54,7 +54,8 @@ def main():
     fetch(b,Request(args.origin+asset["url"]),404)
     scope=args.origin+"/api/v1"+g+"/moderation/media/"+asset["id"]
     fetch(b,Request(scope),200)
-    fetch(c,Request(scope),404)
+    check_ranges(b, scope)
+    check_denied_range(c, scope)
     b.call(item,204,method="DELETE")
     assert c.call(g+"/posts",200)["data"][0]["id"]==post["id"]
     comments = "/posts/" + post["id"] + "/comments"
@@ -70,6 +71,10 @@ def main():
     assert b.call(replies + "?moderation=true", 200)["data"][0]["id"] == reply["id"]
     b.call(hide, 204, method="DELETE")
     assert c.call(comments, 200)["data"][0]["id"] == comment["id"]
+    c.call(g + "/membership", 204, method="DELETE")
+    check_denied_range(c, args.origin + asset["url"])
+    c.call(g + "/membership", 200, method="PUT")
+    b.call(g + "/requests/" + cid, 200, method="PUT")
     b.call(g+"/bans/"+cid,204,method="PUT")
     c.call(g,404)
     fetch(c,Request(args.origin+asset["url"]),404)

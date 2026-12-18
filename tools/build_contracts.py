@@ -119,10 +119,11 @@ for r in rows:
   assert req in S,(path,req);op['requestBody']={'required':True,'content':{'multipart/form-data' if req=='Upload' else 'application/json':{'schema':ref(req)}}}
  if typ=='204':op['responses']['204']=resp('No content')
  elif typ=='binary':
-  headers={'Accept-Ranges':header({'const':'bytes'}),'Content-Range':header(text()),'Cache-Control':header({'const':'private, no-store'})}
-  content={'application/octet-stream':{'schema':{'type':'string','format':'binary'}}}
-  for code in ('200','206'):op['responses'][code]={'description':'Authorized media bytes','headers':headers,'content':{k:{'schema':{'type':'string','format':'binary'}} for k in MIME['enum']}}
-  op['responses']['416']=resp('Invalid range, only after authorization',ref('Error'),{'Content-Range':header(text())})
+  headers={'Accept-Ranges':header({'const':'bytes'}, required=True),'Cache-Control':header({'const':'private, no-store'}, required=True)}
+  for code in ('200','206'):
+   range_headers={'Content-Range':header(text(), required=True)} if code=='206' else {}
+   op['responses'][code]={'description':'Authorized media bytes','headers':{**headers,**range_headers},'content':{k:{'schema':{'type':'string','format':'binary'}} for k in MIME['enum']}}
+  op['responses']['416']=resp('Invalid range, only after authorization',ref('Error'),{'Content-Range':header(text(), required=True)})
  else:
   islist=typ.endswith('[]'); t=typ[:-2] if islist else typ
   if path=='/blocks':t='BlockedUser'
@@ -137,8 +138,10 @@ for r in rows:
  ac=sorted(set(acmap[r['feature']]+['AC21','AC32']+(['AC25'] if useledger else [])+(['AC28'] if typ=='binary' or path=='/media' else [])))
  coverage.append({'method':method,'path':path,'phase':r['phase'],'feature':r['feature'],'acceptance':','.join(ac),'retry':'ledger' if useledger else ('message-key' if method=='POST' and path=='/conversations/:id/messages' else ('read' if method=='GET' else 'per-business-rule')),'requiredChecks':'success;schema;authz;input;db-side-effects' if method!='GET' else 'success;schema;authz;input;no-leak'})
 for path in ('/healthz','/readyz'):
- paths[path]={'get':{'operationId':path[1:],'summary':'Health check without credentials','security':[],'responses':{'200':resp('Healthy',ref('Health')),'503':resp('Unavailable',ref('Health'))}}}
-openapi={'openapi':'3.1.0','info':{'title':'SocialConnect API','version':'3.0.0','description':'Normative machine-readable baseline. Business rules, cross-field constraints and exact visibility semantics in docs/02 and docs/11. Do not infer authorization from JSON schema.'},'servers':[{'url':'/'}],'paths':paths,'components':{'securitySchemes':{'sessionCookie':{'type':'apiKey','in':'cookie','name':'sc_session'}},'schemas':S,'responses':{'Error':resp('Error',ref('Error')),'RateLimited':resp('Error',ref('Error'),{'Retry-After':header(text())})}}}
+ responses={'200':resp('Healthy',ref('Health'))}
+ if path=='/readyz':responses['503']=resp('Unavailable',ref('Health'))
+ paths[path]={'get':{'operationId':path[1:],'summary':'Health check without credentials','security':[],'responses':responses}}
+openapi={'openapi':'3.1.0','info':{'title':'SocialConnect API','version':'3.0.0','description':'Normative machine-readable baseline. Business rules, cross-field constraints and exact visibility semantics in docs/02 and docs/11. Do not infer authorization from JSON schema.'},'servers':[{'url':'/'}],'paths':paths,'components':{'securitySchemes':{'sessionCookie':{'type':'apiKey','in':'cookie','name':'sc_session'}},'schemas':S,'responses':{'Error':resp('Error',ref('Error')),'RateLimited':resp('Error',ref('Error'),{'Retry-After':header(text(), required=True)})}}}
 save(C/'openapi.json',openapi)
 with (C/'route-coverage.tsv').open('w') as f:
  w=csv.DictWriter(f,fieldnames=list(coverage[0]),delimiter='\t',lineterminator='\n');w.writeheader();w.writerows(coverage)

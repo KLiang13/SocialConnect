@@ -7,7 +7,7 @@ from urllib.request import Request
 from uuid import uuid4
 
 from identity_http_e2e import Client
-from profile_media_http_e2e import make_account, upload, fixture_png, fetch
+from profile_media_http_e2e import make_account, upload, fixture_png, fetch, check_ranges, check_denied_range
 
 
 def main():
@@ -40,16 +40,17 @@ def main():
     assert b.call("/stories/tray",200)["data"][0]["allViewed"]
     url=args.origin+asset["url"]
     fetch(b,Request(url),200)
+    check_ranges(b, url)
     fetch(c,Request(url),404)
     a.call("/blocks/"+bid,204,method="PUT")
     b.call(path,404)
     assert a.call(path,200)["data"]["viewCount"]==0
-    fetch(b,Request(url),404)
+    check_denied_range(b, url)
     expire = ["docker","compose","--env-file",args.env_file,"-p",args.project,"exec","-T","postgres",
               "psql","-X","-U","socialconnect","-d","socialconnect","-v","ON_ERROR_STOP=1","-v","story="+obj["id"]]
     subprocess.run(expire,input="UPDATE stories SET created_at=now()-interval '25 hours',expires_at=now()-interval '1 hour' WHERE id=:'story';",text=True,check=True)
     a.call(path,404)
-    fetch(a,Request(url),404)
+    check_denied_range(a, url)
     a.call(path,204,method="DELETE")
     print("PASS: story ledger, tray, idempotent views, blocked media and expiry.")
     

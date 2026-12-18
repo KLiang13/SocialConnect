@@ -44,16 +44,38 @@ func main() {
 				identity.RegisterRealtime(mux, pool, limiter, tokens, origin, hub)
 				store, bucket := deps.MediaStore()
 				identity.RegisterAccounts(mux, pool, limiter, tokens, origin, os.Getenv("TRUST_CADDY_CLIENT_IP") == "true", store, bucket)
+				if store != nil {
+					mediaDone := make(chan struct{}, 2)
+					go func() {
+						defer func() { mediaDone <- struct{}{} }()
+						identity.RunMediaGC(ctx, pool, store, bucket, slog.Default())
+					}()
+					go func() {
+						defer func() { mediaDone <- struct{}{} }()
+						identity.RunOrphanSweep(ctx, pool, store, bucket)
+					}()
+					defer func() {
+						stop()
+						<-mediaDone
+						<-mediaDone
+					}()
+				}
 			}
 			worker := outbox.New(pool, hub.Dispatcher(identity.ContentNoticeVisible, identity.ChatEventVisible))
 			workerDone := make(chan struct{})
+			retentionDone := make(chan struct{})
 			go func() {
 				defer close(workerDone)
 				worker.Run(ctx)
 			}()
+			go func() {
+				defer close(retentionDone)
+				identity.RunEvidenceRetention(ctx, pool)
+			}()
 			defer func() {
 				stop()
 				<-workerDone
+				<-retentionDone
 			}()
 			probes["outbox"] = worker.Ready
 		}

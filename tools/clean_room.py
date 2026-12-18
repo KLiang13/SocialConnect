@@ -73,7 +73,13 @@ def main():
                 origin = f"http://127.0.0.1:{env['SOCIALCONNECT_PORT']}"
                 try:
                     wait_health(origin, "/readyz", 200)
-                    results.append(run(make + ["seed"], workspace, env, evidence / "seed.log"))
+                    seeded = run(make + ["seed"], workspace, env, evidence / "seed.log")
+                    results.append(seeded)
+                    if seeded:
+                        results.append(run(make + ["seed"], workspace, env, evidence / "seed-rerun.log"))
+                        results.append(run([sys.executable, "tools/demo_smoke.py", "--disposable",
+                                            "--origin", f"http://localhost:{env['SOCIALCONNECT_PORT']}"],
+                                           workspace, env, evidence / "demo-smoke.log"))
                 except TimeoutError as error:
                     (evidence / "readiness.log").write_text(str(error) + "\n", encoding="utf-8")
                     print("FAIL readiness", flush=True)
