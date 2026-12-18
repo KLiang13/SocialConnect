@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 144">
+  <defs>
+    <pattern id="windows" width="18" height="20" patternUnits="userSpaceOnUse">
+      <path fill="#ab5254" d="M3 3h12v12H3z"/>
+      <path stroke="#ffe7cd" d="M9 3v12M3 8h12"/>
+    </pattern>
+    <g id="tree">
+      <circle fill="#b83f45" r="21" cy="-28"/>
+      <path stroke="#772637" stroke-width="3" d="M0 5v-42m0 19 11-10M0-24l-9-9"/>
+    </g>
+  </defs>
+  <circle cx="259" cy="70" r="64" fill="#f6a590"/>
+  <path d="M45 41q9-1 12 5 3-8 12-9M81 21q6 0 9 4 2-6 9-6" fill="none" stroke="#b83f45" stroke-width="2"/>
+  <path fill="#ffdfbc" d="M36 80h288v64H36z"/>
+  <path fill="url(#windows)" d="M36 80h288v64H36z"/>
+  <path fill="#922132" d="M30 75h300v6H30zM114 45h132v99H114z"/>
+  <path fill="#ffebcd" d="M120 49h120v95H120z"/>
+  <path fill="url(#windows)" d="M126 60h108v60H126z"/>
+  <path fill="#992337" d="M109 43h142v6H109zm23 74h96v6h-96zm21 6h54v21h-54z"/>
+  <path fill="#b42537" d="M157 40V25h11v10h-7v5zm4-9h3v-3h-3zm9-6h12v4h-4v11h-4V29h-4zm15 0h4v15h-4zm7 0h12v4h-4v11h-4V29h-4z" fill-rule="evenodd"/>
+  <use href="#tree" x="31" y="144"/><use href="#tree" x="79" y="150"/>
+  <use href="#tree" x="288" y="148"/><use href="#tree" x="333" y="142"/>
+</svg>

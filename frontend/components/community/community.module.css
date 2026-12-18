@@ -1,11 +1,11 @@
-.surface, .rail, .menu {
+.surface, .rail, .menu, .header {
   --red:#991f2c; --tint:#fbedef; --paper:var(--sc-surface); --line:var(--sc-border);
   --sc-link:var(--red); --sc-primary:var(--red); --sc-focus:var(--red);
   color:var(--sc-text); font-size:15px; overflow-wrap:anywhere;
 }
-:global([data-theme=dark]) :is(.surface,.rail,.menu) { --red:#ff9da6; --tint:#40252d }
+:global([data-theme=dark]) :is(.surface,.rail,.menu,.header) { --red:#ff9da6; --tint:#40252d }
 .surface { min-height:100dvh; background:var(--paper); padding-bottom:56px }
-.surface a,.rail a,.menu a { text-decoration:none; color:inherit }
+.surface a,.header a,.rail a,.menu a { text-decoration:none; color:inherit }
 .surface :is(button,input,select), .rail button,.menu button {
   font:inherit; color:inherit; background:var(--paper); border:1px solid var(--line);
   border-radius:9px; padding:9px 14px; min-height:44px; max-width:100%;
@@ -14,7 +14,7 @@
 .surface button:hover:not(:disabled),.mini:hover { background:var(--tint);color:var(--red) }
 .surface button:disabled { opacity:.55;cursor:default }
 .surface :focus-visible { outline:3px solid var(--red);outline-offset:2px }
-.header { background:var(--paper); border-bottom:1px solid var(--line) }
+.header { font-size:15px; background:var(--paper); border-bottom:1px solid var(--line) }
 .header>div,.layout { width:min(1080px,92%);margin:auto }
 .header>div,.header nav,.header nav>a,.menu>button,.sectionTitle,.row,.mini,.actions,.tabs,.form {
   display:flex;align-items:center;gap:12px;

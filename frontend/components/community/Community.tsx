@@ -114,18 +114,22 @@ export const noticeLabels: Record<string,string> = {
   group_request: 'đã gửi yêu cầu tham gia nhóm', group_approve: 'đã duyệt yêu cầu tham gia nhóm',
 };
 
-export function Community({ children }: {children: ReactNode}) {
+export function CommunityHeader() {
   const path = usePathname();
-  return <div className={s.surface}>
-    <header className={s.header}><div>
+  return <header className={s.header}><div>
       <Link href="/" className={s.brand}><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden><path fill="currentColor" d="M3 2h16a11 11 0 0 1 0 22h-5L3 31V2Z"/><path stroke="white" fill="none" strokeWidth="3.5" d="M10 21V9h8a4 4 0 1 1 0 8h-5"/></svg>PTIT <span>Social</span></Link>
       <nav aria-label="Cộng đồng">
         {([['/', 'home','Trang chủ'],['/search','compass','Khám phá'],['/friends','people','Bạn bè'],['/messages','chat','Tin nhắn']] as const)
-          .map(([href,icon,title]) => <Link key={href} href={href} aria-label={title} aria-current={path === href ? 'page' : undefined}>
+          .map(([href,icon,title]) => <Link key={href} href={href} aria-label={title} aria-current={path === href || path.startsWith(href + '/') ? 'page' : undefined}>
             <Icon name={icon}/><span>{title}</span></Link>)}
         {path === '/notifications' ? <Link href={path} aria-current="page" aria-label="Thông báo"><Icon name="bell"/></Link> : <NotificationMenu/>}
       </nav>
-    </div></header>
+    </div></header>;
+}
+
+export function Community({ children }: {children: ReactNode}) {
+  return <div className={s.surface}>
+    <CommunityHeader/>
     <div className={s.layout}>
       <main className={s.main}>{children}</main>
       <RightSidebar suggestions/>

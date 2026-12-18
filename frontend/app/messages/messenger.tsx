@@ -1,5 +1,7 @@
 'use client';
 
+import { CommunityHeader, Avatar, Icon } from '../../components/community/Community';
+import s from './messenger.module.css';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, request } from '../identity/api';
@@ -7,8 +9,9 @@ import { useLiveAccess } from '../identity/live';
 import { GroupControls, type GroupFields } from './group-controls';
 import ReportButton from '../reports/report-button';
 
-type User = { id: string; displayName: string };
+type User = { id: string; displayName: string; avatarMediaId?: string | null };
 type Conversation = GroupFields & { title: string | null;
+  lastMessage: { sender: User; bodyExcerpt: string; createdAt: string } | null;
   unreadCount: number; canSend: boolean; lastReadSeq: string };
 type Message = { id: string; seq: string; sender: User; body: string; createdAt: string;
   media: { url: string; mimeType: string } | null; replyTo: { bodyExcerpt: string } | null };
@@ -22,7 +25,28 @@ function title(chat: Conversation, me: string | undefined) {
     .map(member => member.user.displayName).join(', ') || 'Cuộc trò chuyện');
 }
 
+function Portrait({ conversation, me }: {conversation: Conversation; me?: string}) {
+  const peer = conversation.members.find(m => m.user.id !== me)?.user;
+  return conversation.kind === 'direct' && peer ? <Avatar person={peer}/> :
+    <span className={s.group}><Icon name="people"/></span>;
+}
+
+function clock(value: string) {
+  return new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function day(value: string) {
+  const date = new Date(value);
+  return date.toDateString() === new Date().toDateString() ? 'Hôm nay' :
+    date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 export default function Messenger({ id }: { id?: string }) {
+  const [filter, setFilter] = useState('');
+  const [mode, setMode] = useState<'all' | 'unread' | 'group'>('all');
+  const timeline = useRef<HTMLDivElement>(null);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const follow = useRef(true);
   const [me, setMe] = useState<string>();
   const [inbox, setInbox] = useState<Page<Conversation>>();
   const [chat, setChat] = useState<Conversation>();
@@ -129,6 +153,10 @@ export default function Messenger({ id }: { id?: string }) {
   }
 
   const newest = history?.data[0]?.seq;
+  useEffect(() => {
+    const node = timeline.current;
+    if (node && follow.current) node.scrollTop = node.scrollHeight;
+  }, [newest]);
   const lastRead = chat?.lastReadSeq;
   useEffect(() => {
     if (!newest || !lastRead || BigInt(newest) <= BigInt(lastRead) || observed.current === newest) return;
@@ -167,7 +195,7 @@ export default function Messenger({ id }: { id?: string }) {
         clientMessageId: attempt.key, body: attempt.body, mediaId: attempt.mediaId, replyToSeq: attempt.replyToSeq,
       });
       if (intent.current === attempt) {
-        announceTyping(false);
+        follow.current = true; announceTyping(false);
         intent.current = null; setBody(''); setFile(null); setReply(null);
         if (fileInput.current) fileInput.current.value = '';
       }
@@ -227,67 +255,129 @@ export default function Messenger({ id }: { id?: string }) {
     } finally { setPickerBusy(false); }
   }
 
-  return <main className="starter"><section className="starter-card">
-    <Link href="/">SocialConnect</Link><h1>Tin nhắn</h1>
-    {error && <p role="alert">{error}</p>}
-    {!inbox && !error && <p role="status">Đang tải…</p>}
-    {me && !id && <button type="button" aria-expanded={pickerOpen} disabled={pickerBusy}
+  const shown = inbox?.data.filter(item =>
+    (mode === 'all' || (mode === 'group' ? item.kind === 'group' : item.unreadCount > 0)) &&
+    title(item, me).toLocaleLowerCase('vi').includes(filter.trim().toLocaleLowerCase('vi')));
+  const messages = history?.data.slice().reverse() ?? [];
+  const peer = chat?.members.find(m => m.user.id !== me)?.user;
+  return <div className={s.shell}>
+    <CommunityHeader/>
+    <main className={s.workspace} data-open={Boolean(id)}>
+    <aside className={s.inbox}>
+    <div className={s.heading}><h1>Tin nhắn</h1>
+    {me && <button className={s.new} type="button" aria-expanded={pickerOpen} disabled={pickerBusy}
       onClick={() => {
         if (pickerOpen) { setPickerOpen(false); setPicker(undefined); }
         else void loadFriends();
-      }}>Tin nhắn mới</button>}
-    {pickerOpen && <section aria-label="Chọn bạn bè">
+      }} aria-label="Tin nhắn mới" title="Tin nhắn mới">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M18 2l4 4-10 10-5 1 1-5z"/></svg>
+      </button>}</div>
+    {!id && error && <p role="alert">{error}</p>}
+    {!inbox && !error && <p role="status">Đang tải…</p>}
+    <label className={s.search}><Icon name="search"/><input type="search" placeholder="Tìm cuộc trò chuyện" aria-label="Tìm cuộc trò chuyện" value={filter} onChange={e => setFilter(e.target.value)}/></label>
+    {pickerOpen && <section className={s.picker} aria-label="Chọn bạn bè">
       {pickerBusy && <p role="status">Đang tải…</p>}
       {picker?.data.length === 0 && <p>Chưa có bạn bè để nhắn tin.</p>}
       <ul className="edge-list">{picker?.data.map(peer => <li key={peer.id}>
-        <button type="button" disabled={pickerBusy} onClick={() => void openDirect(peer.id)}>{peer.displayName}</button>
+        <button type="button" disabled={pickerBusy} onClick={() => void openDirect(peer.id)}><Avatar person={peer}/>{peer.displayName}</button>
       </li>)}</ul>
       {picker?.page.nextCursor && <button type="button" disabled={pickerBusy}
         onClick={() => void loadFriends(picker.page.nextCursor ?? undefined)}>Xem thêm bạn bè</button>}
     </section>}
-    {me && !id && <GroupControls me={me} />}
-    {inbox?.data.length === 0 && <p>Chưa có cuộc trò chuyện. Bạn có thể nhắn tin từ trang cá nhân của bạn bè.</p>}
-    <ul className="edge-list">{inbox?.data.map(item => <li key={item.id}>
-      <Link href={'/messages/' + encodeURIComponent(item.id)} aria-current={item.id === id ? 'page' : undefined}>
-        {title(item, me)}{item.unreadCount ? ' (' + item.unreadCount + ' chưa đọc)' : ''}
-      </Link>
-    </li>)}</ul>
+    {me && <GroupControls me={me} />}
+    <div className={s.tabs}>{([['all','Tất cả'],['unread','Chưa đọc'],['group','Nhóm']] as const).map(([key,label]) =>
+      <button key={key} aria-pressed={mode===key} onClick={() => setMode(key)}>{label}</button>)}</div>
+    {shown?.length === 0 && <p className={s.hint}>{inbox?.data.length ? 'Không có kết quả trong danh sách đã tải.' : 'Chưa có cuộc trò chuyện.'}</p>}
+    <nav aria-label="Hộp thư">{shown?.map(item => {
+      const last = item.lastMessage;
+      return <Link className={s.contact} key={item.id} href={'/messages/' + encodeURIComponent(item.id)} aria-current={item.id === id ? 'page' : undefined}>
+        <Portrait conversation={item} me={me}/>
+        <span className={s.summary}><strong>{title(item, me)}</strong>
+          <small>{last ? (last.sender.id === me ? 'Bạn' : last.sender.displayName) + ': ' + (last.bodyExcerpt || 'Tệp đính kèm') : 'Bắt đầu trò chuyện'}</small></span>
+        <span className={s.meta}>{last && <time>{day(last.createdAt)==='Hôm nay' ? clock(last.createdAt) : new Date(last.createdAt).toLocaleDateString('vi-VN',{month:'numeric',day:'numeric'})}</time>}
+        {item.unreadCount > 0 && <b aria-label={item.unreadCount+' chưa đọc'}>{item.unreadCount}</b>}</span>
+      </Link>;
+    })}</nav>
     {inbox?.page.nextCursor && <button type="button" disabled={paging} onClick={() => void moreConversations()}>Xem thêm cuộc trò chuyện</button>}
-    {chat && <section aria-label="Cuộc trò chuyện">
-      <h2>{title(chat, me)}</h2>
+    </aside>
+    {!chat && <section className={s.empty}><span><Icon name="chat"/></span>
+      {id ? error ? <><p role="alert">{error}</p><Link href="/messages">Về hộp thư</Link><button onClick={() => void reload(true)}>Thử lại</button></> : <p>Đang tải…</p> :
+        <><h2>Cuộc trò chuyện của bạn</h2><p>Chọn một cuộc trò chuyện hoặc bắt đầu nhắn tin với bạn bè.</p>
+        <button className={s.start} disabled={!me || pickerBusy} onClick={() => void loadFriends()}>Soạn tin nhắn</button></>}
+    </section>}
+    {chat && <section className={s.thread} aria-label="Cuộc trò chuyện">
+      <div className={s.top}>
+      <Link className={s.back} href="/messages" aria-label="Về hộp thư">‹</Link>
+      <Portrait conversation={chat} me={me}/>
+      <div className={s.person}><h2>{title(chat, me)}</h2>
+      {chat.kind === 'group' && <small>{chat.members.length} thành viên</small>}
+      {chat.kind === 'direct' && peer && online[peer.id] && <p>{peer.displayName} đang online</p>}
+      </div>
+      {chat.kind === 'direct' && peer?.username && <Link className={s.profile} href={'/u/'+peer.username}>Hồ sơ</Link>}
+      </div>
       {me && chat.kind === 'group' && <GroupControls me={me} chat={chat} onChanged={() => void reload()}
         membersOpen={membersOpen} onMembersToggle={setMembersOpen} />}
-      {chat.members.filter(member => member.user.id !== me && online[member.user.id] === true).map(member =>
-        <p key={member.user.id}>{member.user.displayName} đang online</p>)}
-      <div role="status">
-        {chat.members.filter(member => typingPeers.includes(member.user.id)).map(member =>
-          <p key={member.user.id}>{member.user.displayName} đang nhập…</p>)}
-      </div>
+      {error && <p role="alert">{error}</p>}
+      <div className={s.timeline} ref={timeline} onScroll={e => {
+        const node = e.currentTarget;
+        follow.current = node.scrollHeight-node.scrollTop-node.clientHeight < 72;
+      }}>
       {history?.page.nextCursor && <button disabled={paging} onClick={() => void older()}>Tải tin nhắn cũ</button>}
       {history?.data.length === 0 && <p>Chưa có tin nhắn.</p>}
-      <ol className="edge-list">{history?.data.slice().reverse().map(message => <li key={message.id}>
-        <strong>{message.sender.displayName}</strong>
-        <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
-        {message.replyTo && <blockquote>{message.replyTo.bodyExcerpt}</blockquote>}
-        {message.body && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.body}</p>}
-        {message.media && <Link href={message.media.url}>Xem tệp đính kèm</Link>}
-        <ReportButton kind="message" id={message.id} />
-        {message.sender.id === me && receipts.some(receipt => receipt.userId !== me && BigInt(receipt.seq) >= BigInt(message.seq)) &&
-          <small>Đã xem</small>}
-        {chat.canSend && <button type="button" disabled={busy} onClick={() => setReply(message)}>Trả lời</button>}
-      </li>)}</ol>
-      {chat.canSend ? <form onSubmit={send}>
+      <ol>{messages.map((message,index) => {
+        const mine = message.sender.id === me;
+        return <li key={message.id} className={mine ? s.mine : s.theirs}>
+          {(!index || day(message.createdAt) !== day(messages[index-1].createdAt)) && <div className={s.day}>{day(message.createdAt)}</div>}
+          <div className={s.line}>
+            {!mine && <Avatar person={message.sender}/>}
+            <div className={s.content}>
+              {!mine && chat.kind==='group' && <strong>{message.sender.displayName}</strong>}
+              {message.replyTo && <blockquote>{message.replyTo.bodyExcerpt || 'Tệp đính kèm'}</blockquote>}
+              {message.media && <div className={s.media}>
+                {message.media.mimeType.startsWith('video/') ? <video controls preload="metadata" src={message.media.url}/> :
+                  <img alt="Ảnh đính kèm" src={message.media.url} onLoad={() => {
+                    if (timeline.current && follow.current) timeline.current.scrollTop = timeline.current.scrollHeight;
+                  }}/>}
+                <a href={message.media.url} target="_blank" rel="noreferrer">Xem tệp đính kèm</a>
+              </div>}
+              {message.body && <p className={s.bubble}>{message.body}</p>}
+              <div className={s.tools}>
+                <time dateTime={message.createdAt}>{clock(message.createdAt)}</time>
+                {mine && receipts.some(receipt => receipt.userId !== me && BigInt(receipt.seq) >= BigInt(message.seq)) && <span>Đã xem</span>}
+                {chat.canSend && <button type="button" disabled={busy} onClick={() => {setReply(message);editor.current?.focus();}}>Trả lời</button>}
+                <ReportButton kind="message" id={message.id} />
+              </div>
+            </div>
+          </div>
+        </li>;
+      })}</ol>
+      </div>
+      <div className={s.typing} role="status">
+        {chat.members.filter(member => typingPeers.includes(member.user.id)).map(member =>
+          <span key={member.user.id}>{member.user.displayName} đang nhập…</span>)}
+      </div>
+      {chat.canSend ? <form className={s.compose} onSubmit={send}>
         {reply && <p>Đang trả lời {reply.sender.displayName}{reply.body ? ' · ' + reply.body.slice(0, 80) : ''}
           {' '}<button type="button" disabled={busy} onClick={() => setReply(null)}>Hủy trả lời</button></p>}
-        <label htmlFor="message-body">Nội dung tin nhắn</label>
-        <textarea id="message-body" value={body} maxLength={4000} disabled={busy}
+        {file && <p>{file.name} <button type="button" disabled={busy} onClick={() => {setFile(null);if(fileInput.current) fileInput.current.value='';}}>Gỡ tệp</button></p>}
+        <div className={s.entry}>
+        <input ref={fileInput} hidden id="message-media" type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+          onChange={event => setFile(event.target.files?.[0] ?? null)} />
+        <button type="button" aria-label="Ảnh hoặc video" title="Ảnh hoặc video" disabled={busy} onClick={() => fileInput.current?.click()}>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 3 3 5-6 4 5"/></svg>
+        </button>
+        <textarea ref={editor} id="message-body" aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn…" rows={1} value={body} maxLength={4000} disabled={busy}
+          onKeyDown={e => {
+            if (e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer:fine)').matches) {
+              e.preventDefault(); e.currentTarget.form?.requestSubmit();
+            }
+          }}
           onChange={e => { setBody(e.target.value); announceTyping(Boolean(e.target.value.trim())); }}
           onBlur={() => announceTyping(false)} />
-        <label htmlFor="message-media">Ảnh hoặc video</label>
-        <input ref={fileInput} id="message-media" type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-          onChange={event => setFile(event.target.files?.[0] ?? null)} />
-        <button disabled={busy || (!body.trim() && !file)}>{busy ? 'Đang gửi…' : 'Gửi'}</button>
+        <button className={s.send} aria-label={busy ? 'Đang gửi…' : 'Gửi'} disabled={busy || (!body.trim() && !file)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 3l19 9-19 9 4-9zM7 12h15"/></svg>
+        </button></div>
       </form> : <p>Bạn hiện không có quyền gửi tin nhắn trong cuộc trò chuyện này.</p>}
     </section>}
-  </section></main>;
+  </main></div>;
 }

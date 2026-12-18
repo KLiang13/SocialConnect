@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { request } from '../identity/api';
 
-type User = { id: string; displayName: string };
+type User = { id: string; displayName: string; avatarMediaId?: string | null; username?: string };
 type Role = 'admin' | 'member';
 type Member = { user: User; role: Role; permissions: { canRemove: boolean; canChangeRole: boolean } };
 export type GroupFields = {
@@ -94,7 +94,7 @@ export function GroupControls({ me, chat, onChanged, membersOpen, onMembersToggl
       </li>)}</ul>
       {chat.canLeave && <button type="button" disabled={busy} onClick={() => void change(me)}>Rời nhóm chat</button>}
     </details>}
-    {(!chat || chat.canAddMembers) && <button type="button" aria-expanded={open} disabled={busy || loading}
+    {(!chat || chat.canAddMembers) && <button type="button" aria-label={chat ? 'Thêm thành viên' : 'Tạo nhóm chat'} aria-expanded={open} disabled={busy || loading}
       onClick={toggle}>{chat ? 'Thêm thành viên' : 'Tạo nhóm chat'}</button>}
     {open && (!chat || chat.canAddMembers) && <form onSubmit={submit}>
       {!chat && <label>Tên nhóm chat<input value={name} onChange={event => setName(event.target.value)}

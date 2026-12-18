@@ -8,6 +8,26 @@ import PostCard, { type Post } from '../posts/card';
 import GroupManagement, { type ManagementTab } from './management';
 import ReportButton from '../reports/report-button';
 
+import { CommunityHeader, Avatar } from '../../components/community/Community';
+import s from './groups.module.css';
+
+function Emblem({ name }: { name: string }) {
+  const words = name.trim().split(/\s+/);
+  const initials = words.slice(0, 2).map(word => Array.from(word)[0]).join('');
+  const tone = Array.from(name).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5;
+  return <span aria-hidden className={s.emblem} data-tone={tone}>{initials}</span>;
+}
+
+function Privacy({ visibility }: Pick<Summary, 'visibility'>) {
+  const locked = visibility === 'private';
+  return <span className={s.privacy}>
+    <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7">
+      <path d={locked ? 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3' : 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M2 12h20 M12 2q-9 10 0 20 9-10 0-20'} />
+    </svg>
+    {locked ? 'Nhóm riêng tư' : 'Nhóm công khai'}
+  </span>;
+}
+
 type Summary = { id: string; name: string; visibility: 'public' | 'private'; membershipState: 'pending' | 'active' | null };
 type Group = Summary & { description: string; permissions: { canJoin: boolean; canLeave: boolean; canPost: boolean;
   canModerate: boolean; canEdit: boolean; canArchive: boolean; canReport: boolean } };
@@ -98,61 +118,80 @@ export default function Groups({ id }: { id?: string }) {
     void mutate('/groups', 'POST', { name: value('name'), slug: value('slug'), description: value('description'), visibility: value('visibility') });
   }
 
-  return <main className="starter"><section className="starter-card">
-    <Link href={id ? '/groups' : '/'}>{id ? 'Danh sách nhóm' : 'SocialConnect'}</Link>
+  return <div className={s.shell}><CommunityHeader />
+    <main className={s.main}>
+    {id && <Link className={s.back} href="/groups">← Danh sách nhóm</Link>}
     {error && <p role="alert">{error}</p>}
     {!id ? <>
-      <h1>Nhóm</h1>
-      <div className="edge-controls">
+      <div className={s.hero}>
+        <h1>Nhóm và CLB PTIT</h1>
+        <p>Tìm bạn cùng sở thích, học tập và hoạt động tại Học viện.</p>
+      </div>
+      <div className={s.toolbar}>
+      <div className={s.tabs}>
         <button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>Khám phá</button>
         <button type="button" aria-pressed={mine} onClick={() => setMine(true)}>Nhóm của tôi</button>
       </div>
-      <details><summary>Tạo nhóm</summary>
+      <details className={s.create}><summary>Tạo nhóm</summary>
         <form className="identity-form" onSubmit={create}>
           <label>Tên nhóm<input name="name" required minLength={3} maxLength={100} /></label>
-          <label>Mã nhóm<input name="slug" required pattern="[a-z0-9_\-]{3,50}" /></label>
+          <label>Mã nhóm<input placeholder="vd: ptit_media" name="slug" required pattern="[a-z0-9_\-]{3,50}" /></label>
           <label>Mô tả nhóm<textarea name="description" maxLength={2000} /></label>
           <label>Quyền riêng tư<select name="visibility"><option value="public">Công khai</option><option value="private">Riêng tư</option></select></label>
           <button disabled={busy}>Lưu nhóm</button>
         </form>
       </details>
+      </div>
       {!groups && !error && <p role="status">Đang tải nhóm…</p>}
       {groups?.data.length === 0 && <p>Không có nhóm.</p>}
-      <ul className="edge-list">{groups?.data.map(item => <li key={item.id}>
-        <Link href={groupPath(item.id)}>{item.name}</Link>
-        <span>{item.visibility === 'public' ? 'Công khai' : 'Riêng tư'}</span>
+      <ul className={s.directory}>{groups?.data.map(item => <li key={item.id}>
+        <Link href={groupPath(item.id)} aria-label={item.name}>
+          <Emblem name={item.name} />
+          <span><strong>{item.name}</strong><Privacy visibility={item.visibility} /></span>
+          {item.membershipState && <small>{item.membershipState === 'active' ? 'Đã tham gia' : 'Chờ duyệt'}</small>}
+          <span aria-hidden className={s.arrow}>›</span>
+        </Link>
       </li>)}</ul>
       {groups?.page.nextCursor && <button disabled={busy} onClick={() => void more(directory, groups, setGroups)}>Xem thêm nhóm</button>}
     </> : group ? <>
-      <h1>{group.name}</h1><p>{group.visibility === 'public' ? 'Nhóm công khai' : 'Nhóm riêng tư'}</p>
-      {group.permissions.canReport && <ReportButton kind="group" id={group.id} />}
+      <section className={s.intro}>
+      <div className={s.title}><Emblem name={group.name} /><div><h1>{group.name}</h1>
+        <Privacy visibility={group.visibility} /></div></div>
       {group.description && <p>{group.description}</p>}
-      {group.permissions.canJoin && <button disabled={busy} onClick={() => void mutate(path + '/membership', 'PUT')}>
+      <div className={s.actions}>
+      {group.permissions.canJoin && <button className={s.primary} disabled={busy} onClick={() => void mutate(path + '/membership', 'PUT')}>
         {group.visibility === 'private' ? 'Yêu cầu tham gia' : 'Tham gia nhóm'}
       </button>}
       {group.permissions.canLeave && <button disabled={busy} onClick={() => void mutate(path + '/membership', 'DELETE')}>
         {group.membershipState === 'pending' ? 'Hủy yêu cầu' : 'Rời nhóm'}
       </button>}
+      {group.permissions.canReport && <ReportButton kind="group" id={group.id} />}
+      </div>
       {group.membershipState === 'pending' && <p>Đang chờ quản trị viên duyệt.</p>}
+      </section>
+      <div className={members ? s.columns : undefined}>
+      <div className={s.feed}>
       {group.permissions.canModerate && <GroupManagement group={group} tab={managementTab} onTabChange={setManagementTab} refresh={() => void reload()} />}
       {group.permissions.canPost && <form className="identity-form" onSubmit={event => {
         event.preventDefault();
         if (body.trim()) void mutate('/posts', 'POST', { body: body.trim(), groupId: id, audience: 'group' });
       }}>
-        <label>Nội dung bài viết nhóm<textarea value={body} maxLength={5000} onChange={event => setBody(event.target.value)} /></label>
-        <button disabled={busy || !body.trim()}>Đăng vào nhóm</button>
+        <label>Nội dung bài viết nhóm<textarea placeholder="Chia sẻ với nhóm…" value={body} maxLength={5000} onChange={event => setBody(event.target.value)} /></label>
+        <button className={s.primary} disabled={busy || !body.trim()}>Đăng vào nhóm</button>
       </form>}
       {posts ? <section aria-label="Bài viết nhóm">
         <h2>Bài viết</h2>{posts.data.length === 0 && <p>Chưa có bài viết.</p>}
         <ul className="edge-list">{posts.data.map(post => <li key={post.id}><PostCard post={post} /><Link href={'/posts/' + post.id}>Xem bài viết</Link></li>)}</ul>
         {posts.page.nextCursor && <button disabled={busy} onClick={() => void more(path + '/posts', posts, setPosts)}>Xem thêm bài viết</button>}
       </section> : <p>Chỉ thành viên được xem bài viết trong nhóm riêng tư.</p>}
+      </div>
       {members && <section aria-label="Thành viên nhóm">
-        <h2>Thành viên</h2><ul className="edge-list">{members.data.map(({ user }) => <li key={user.id}>
-          <Link href={'/u/' + encodeURIComponent(user.username)}>{user.displayName}</Link>
+        <h2>Thành viên</h2><ul className={s.members}>{members.data.map(({ user }) => <li key={user.id}>
+          <Link href={'/u/' + encodeURIComponent(user.username)}><Avatar person={user} />{user.displayName}</Link>
         </li>)}</ul>
         {members.page.nextCursor && <button disabled={busy} onClick={() => void more(path + '/members', members, setMembers)}>Xem thêm thành viên</button>}
       </section>}
+      </div>
     </> : !error && <p role="status">Đang tải nhóm…</p>}
-  </section></main>;
+  </main></div>;
 }

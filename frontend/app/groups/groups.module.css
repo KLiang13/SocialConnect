@@ -1,0 +1,73 @@
+.shell { --red:#991f2c; --tint:#fbedef; --sc-link:var(--red); --sc-primary:var(--red); min-height:100dvh; background:var(--sc-surface) }
+:global([data-theme=dark]) .shell { --red:#ff9da6; --tint:#40252d }
+.main { width:min(960px,92%); margin:auto; padding:32px 0 90px; font-size:15px; overflow-wrap:anywhere }
+.main h1 { font-size:clamp(24px,3vw,34px); letter-spacing:-.035em; line-height:1.25; margin:0 }
+.main h2 { margin:0 0 14px; font-size:19px }
+.main a { text-decoration:none }
+.main a:hover { text-decoration:underline }
+.main button,.create summary { cursor:pointer; font:inherit; font-size:14px; font-weight:600; padding:9px 14px; border:1px solid var(--sc-border); border-radius:10px; background:var(--sc-surface); color:inherit; min-height:42px }
+.main button:hover:enabled,.main button[aria-pressed=true] { color:var(--red); background:var(--tint) }
+.main button:disabled { opacity:.58; cursor:default }
+.main .primary,.create summary,.create button { background:#991f2c; color:white; border-color:transparent; justify-self:end }
+.main .primary:hover:enabled,.create summary:hover,.create button:hover:enabled { background:#761421; color:white }
+.main :focus-visible { outline:3px solid var(--red); outline-offset:2px }
+.main [role=alert] { color:var(--sc-danger) }
+.hero { padding:36px 32px; background:var(--tint) url('./campus.svg') right bottom / auto 95% no-repeat; border-radius:18px }
+.hero p { margin:8px 0 0; max-width:55%; color:var(--sc-muted) }
+.toolbar { position:relative; margin-top:22px }
+.tabs { display:flex; gap:18px; border-bottom:1px solid var(--sc-border); padding-right:125px }
+.tabs button,.tabs button[aria-pressed=true],.tabs button:hover:enabled { background:none; border:0; border-bottom:3px solid transparent; border-radius:0; padding:12px 2px 16px; color:var(--sc-muted); font-size:15px }
+.tabs button[aria-pressed=true] { border-color:var(--red); color:var(--red) }
+.create summary { list-style:none; position:absolute; right:0; top:0 }
+.create summary::before { content:'＋'; margin-right:5px }
+.create[open] summary::before { content:'−' }
+.main form { margin-block:16px; min-width:0 }
+.main label,.main input,.main textarea,.main select { width:100%; min-width:0 }
+.main textarea,.main select { border:1px solid var(--sc-border); border-radius:10px; padding:10px; background:var(--sc-surface); color:inherit }
+.directory,.members { margin:0; padding:0; list-style:none }
+.directory a,.members a,.title { display:flex; align-items:center; gap:16px; color:inherit }
+.directory a { padding:20px 10px; border-bottom:1px solid var(--sc-border) }
+.directory a:hover { background:var(--sc-canvas); text-decoration:none }
+.directory strong { font-size:17px }
+.directory small { margin-left:auto; font-weight:600; color:var(--red); text-align:right; flex-shrink:0 }
+.arrow { font-size:24px; color:var(--sc-muted) }
+.directory strong + span { margin-top:3px }
+.directory a>span:nth-child(2) { flex:1 }
+.emblem { display:grid; place-items:center; width:56px; height:56px; flex:none; border-radius:16px; background:#f6d9de; color:#932337; font-size:20px; font-weight:750; text-transform:uppercase }
+.emblem[data-tone="1"] { background:#dce9ff; color:#264f86 }
+.emblem[data-tone="2"] { background:#daeee7; color:#196151 }
+.emblem[data-tone="3"] { background:#ece4ff; color:#58378a }
+.emblem[data-tone="4"] { background:#ffebcd; color:#8a4b13 }
+.privacy { display:flex; align-items:center; gap:6px; color:var(--sc-muted); font-size:14px }
+.back { display:inline-block; margin-bottom:22px; font-weight:600 }
+.title { margin-bottom:16px }
+.title .privacy { margin-top:6px }
+.intro { border-bottom:1px solid var(--sc-border); padding-bottom:20px; margin-bottom:24px }
+.actions { display:flex; flex-wrap:wrap; align-items:start; gap:10px }
+.actions:empty { display:none }
+.intro p { white-space:pre-wrap }
+.intro summary,.feed summary { cursor:pointer; color:var(--red); margin-block:12px }
+.columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,30%); gap:32px; align-items:start }
+.feed>section:first-child[aria-label="Quản trị nhóm"],.columns>section,.feed>form,.create form { padding:20px; border-radius:16px; border:1px solid var(--sc-border); margin:0 0 20px }
+.create form { margin-top:18px }
+.feed :global(.edge-controls) { margin-top:14px }
+.feed li { min-width:0; grid-template-columns:minmax(0,1fr) }
+.members a { gap:10px; font-weight:600; padding:8px 0 }
+@media(max-width:760px) {
+  .columns { grid-template-columns:minmax(0,1fr) }
+  .hero { padding:22px; background-size:auto 85px }
+  .hero p { max-width:65% }
+  .main { padding-top:20px }
+}
+@media(max-width:560px) {
+  .hero { padding:20px 18px 80px }
+  .hero p { max-width:none; font-size:14px }
+  .tabs { gap:10px; padding-right:100px }
+  .tabs button,.create summary { font-size:13px }
+  .create summary { padding:10px 8px }
+  .directory a { gap:10px; padding:16px 0; flex-wrap:wrap }
+  .directory strong { font-size:15px }
+  .directory small { max-width:70px; font-size:12px }
+  .emblem { width:44px; height:44px; font-size:16px; border-radius:12px }
+  .arrow { display:none }
+}
