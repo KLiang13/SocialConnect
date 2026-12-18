@@ -62,6 +62,7 @@ async function fillSignup(page, name, address) {
     await registration.close();
 
     const guest = await browser.newContext();
+    assert.equal((await guest.request.get(origin + '/api/v1/me')).status(), 401);
     const duplicate = await guest.newPage();
     await duplicate.goto(origin + '/register');
     for (const [user, address] of [[username + '_x', email], [username, 'other_' + email]]) {
@@ -75,13 +76,23 @@ async function fillSignup(page, name, address) {
     await duplicate.getByLabel('Email').fill(email);
     await duplicate.getByLabel('Mật khẩu', { exact: true }).fill('wrong');
     const badLogin = await submit(duplicate, 'login', 'Đăng nhập', 401);
-    assert.equal((await badLogin.json()).error.code, 'INVALID_CREDENTIALS');
+    const { code, message } = (await badLogin.json()).error;
+    assert.equal(code, 'INVALID_CREDENTIALS');
     await duplicate.locator('form').getByRole('alert').waitFor();
+    await duplicate.getByLabel('Email').fill('missing_' + email);
+    const missingLogin = await submit(duplicate, 'login', 'Đăng nhập', 401);
+    const missing = (await missingLogin.json()).error;
+    assert.deepEqual({ code: missing.code, message: missing.message }, { code, message });
+    await duplicate.getByLabel('Email').fill(email);
     await duplicate.getByLabel('Mật khẩu', { exact: true }).fill(password);
-    await submit(duplicate, 'login', 'Đăng nhập', 200);
+    const validLogin = await submit(duplicate, 'login', 'Đăng nhập', 200);
+    const body = await validLogin.text();
+    assert.equal(body.includes(password), false);
+    assert.equal(/"[^"]*(password|token|secret|hash)[^"]*"\s*:/i.test(body), false);
     await duplicate.waitForURL(origin + '/');
     await duplicate.getByRole('heading', { name: 'Xin chào, Tài khoản kiểm thử' }).waitFor();
     console.log('PASS UI01/UI02: link navigation, password visibility, required validation, signup, both duplicate conflicts, and invalid/valid login.');
+    console.log('PASS anonymous profile denial, indistinguishable login errors, and no secrets in login JSON.');
   } finally {
     await browser.close();
   }

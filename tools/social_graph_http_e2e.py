@@ -33,7 +33,9 @@ def main():
     b.call("/friends/" + aid, 200, method="PUT")
     b.call("/friends/" + aid, 200, method="PUT")
     assert a.call("/users/" + bid, 200)["data"]["relationship"] == {"state": "friend", "following": True}
-    assert b.call("/users/" + aid + "/friends", 200)["data"][0]["id"] == bid
+    assert b.call("/users/" + aid, 200)["data"]["relationship"] == {"state": "friend", "following": True}
+    assert [person["id"] for person in b.call("/users/" + aid + "/friends", 200)["data"]] == [bid]
+    assert [person["id"] for person in a.call("/users/" + bid + "/friends", 200)["data"]] == [aid]
     stranger.call("/users/" + aid + "/friends", 404)
     a.call("/follows/" + bid, 204, method="DELETE")
     assert a.call("/users/" + bid, 200)["data"]["relationship"] == {"state": "friend", "following": False}
@@ -54,7 +56,10 @@ def main():
     assert not b.call("/friends/requests", 200)["data"]
     a.call(req + cid, 201, method="POST")
     stranger.call("/friends/" + aid, 200, method="PUT")
+    assert a.call("/users/" + cid, 200)["data"]["relationship"] == {"state": "friend", "following": True}
+    assert stranger.call("/users/" + aid, 200)["data"]["relationship"] == {"state": "friend", "following": True}
     a.call("/friends/" + cid, 204, method="DELETE")
+    assert a.call("/users/" + cid, 200)["data"]["relationship"] == {"state": "none", "following": False}
     assert stranger.call("/users/" + aid, 200)["data"]["relationship"] == {"state": "none", "following": False}
     assert did in {u["id"] for u in a.call("/friends/suggestions", 200)["data"]}
     print("PASS: P2 suggestions and cursors, friend requests, accept, cancel, unfriend, follow and block.")

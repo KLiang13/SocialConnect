@@ -30,6 +30,7 @@ CASES = {
     "reports": "reports_browser_e2e.cjs",
     "theme": "theme_browser_e2e.cjs",
     "auth-forms": "auth_forms_browser_e2e.cjs",
+    "shell": "shell_browser_e2e.cjs",
 }
 HTTP_CASES = {
     "identity": "identity_http_e2e.py", "profile-media": "profile_media_http_e2e.py",
@@ -43,7 +44,8 @@ SUITES = {
     "http": HTTP_CASES,
     "contract": {**HTTP_CASES, "denials": "contract_denials_e2e.py", "read-outage": None, "write-outage": None},
     "fault": {"dependencies": None, "concurrency": None, "policy-race": None, "admin-policy-race": None,
-              "ledger-rollback": None, "outbox-retry": None, "media-gc": None},
+              "ledger-rollback": None, "group-capacity": None, "outbox-retry": None, "outbox-replay": None,
+              "media-gc": None},
     "benchmark": {"http-latency": None, "ws-latency": None},
 }
 
@@ -119,6 +121,8 @@ def scenario(name, project, build_project, output, suite):
         test.append("--disposable")
     elif name == "ws-latency":
         test = ["node", str(ROOT / "tools/ws_benchmark.cjs"), origin, "--disposable"]
+    elif name == "outbox-replay":
+        test = ["node", str(ROOT / "tools/outbox_replay_browser_e2e.cjs"), origin, project, "--disposable"]
     with (output / f"{name}.log").open("w", encoding="utf-8") as log:
         try:
             run(compose + ["up", "-d", "--no-build"], env=env, log=log, stdin=override)
@@ -140,6 +144,10 @@ def scenario(name, project, build_project, output, suite):
                 from ledger_rollback_e2e import verify_ledger_rollback
 
                 verify_ledger_rollback(origin, stack, log)
+            elif name == "group-capacity":
+                from group_capacity_e2e import verify_group_capacity
+
+                verify_group_capacity(origin, stack, log)
             elif name == "read-outage":
                 from contract_read_outage import verify_read_outage
 

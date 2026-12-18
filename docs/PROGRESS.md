@@ -213,3 +213,11 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 - PASS R01–R03 and R07. Verified lost response and concurrent retry, inaccessible or mismatched replay, ledger rollback before insert and at commit, and concurrent admin and moderation invariants (`fault-5f25c2541c` and `fault-4f3861c18d`).
 - PASS UI01 and UI02 in Playwright, including keyboard password visibility, both links, validation, duplicate signups, and valid/invalid login (`browser-30af81fd29/auth-forms.log`).
 - PASS bounded media scanner, old orphan cleanup, exact report holds, retry after storage denied deletion, and worker shutdown against isolated PostgreSQL and MinIO (`fault-5f25c2541c/media-gc.log`). The attachment-versus-GC barrier and media-inclusive backup restore still require evidence.
+
+## Paused checkpoint
+
+- PASS UI03 home navigation, real search, keyboard account menu, and authenticated logout (`browser-9f9884262d/shell.log`).
+- PASS AC04 friend-request transitions and reciprocal follows. PASS R14 evidence hold, R18 notification occurrences, and R20 the concurrent final group-chat slot (`contract-e444c52d82`, `fault-5f25c2541c/media-gc.log`, `fault-15a263c623/group-capacity.log`).
+- Clean-room commit `1b17675` passed setup, Compose startup, initial seed, unchanged second seed, and the private post/direct message smoke (`clean-room-3ea339f65295`). The full verification run encountered Windows Docker subprocess errors and was stopped at the pause.
+- R19 replay is a draft test. Its first launch failed because the script did not use the installed Chrome channel. It also needs to prove repeated raw delivery on an already-mounted browser page before restart. The expanded auth form rerun was stopped before results.
+- P0–P8 have a verified foundation or core path. P9 and the release gate remain open. At this checkpoint the local evidence ledgers contain 105/105 business routes, 3/44 UI actions, 1/34 acceptance criteria, and 14/28 risk scenarios.

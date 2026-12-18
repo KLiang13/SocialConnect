@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Feed from './posts/feed';
 import StoryTray from './stories/tray';
+import HomeNavigation from './home-navigation';
 
 type Profile = { displayName: string; username: string; role: 'user' | 'admin' };
 
@@ -41,7 +42,7 @@ export default function Home() {
         headers: { 'X-CSRF-Token': data.token },
       });
       if (!response.ok) throw new Error();
-      setProfile(null);
+      window.location.replace('/login');
     } catch {
       setError('Không thể đăng xuất. Vui lòng thử lại.');
     } finally {
@@ -53,10 +54,8 @@ export default function Home() {
     <p className="brand">SocialConnect</p>
     {loading ? <p role="status">Đang tải…</p> : profile
       ? <><h1>Xin chào, {profile.displayName}</h1><p>@{profile.username}</p>
-        <p><Link href={"/u/" + profile.username}>Hồ sơ</Link> · <Link href="/settings">Cài đặt</Link> · <Link href="/friends">Kết nối</Link> · <Link href="/groups">Nhóm</Link> · <Link href="/pages">Trang</Link></p>
-        <p><Link href="/posts/new">Tạo bài viết</Link> · <Link href="/saved">Bài viết đã lưu</Link> · <Link href="/search">Tìm kiếm</Link> · <Link href="/notifications">Thông báo</Link> · <Link href="/messages">Tin nhắn</Link></p>
-        <p><Link href="/reports">Báo cáo của tôi</Link>{profile.role === 'admin' && <> · <Link href="/admin/reports">Quản trị báo cáo</Link></>}</p>
-        <button type="button" disabled={busy} onClick={logout}>Đăng xuất</button><StoryTray /><Feed /></>
+        <HomeNavigation profile={profile} busy={busy} logout={logout} />
+        <StoryTray /><Feed /></>
       : <><h1>Chào mừng bạn</h1><p><Link href="/login">Đăng nhập</Link> · <Link href="/register">Tạo tài khoản</Link></p></>}
     {error && <p role="alert">{error}</p>}
   </section></main>;

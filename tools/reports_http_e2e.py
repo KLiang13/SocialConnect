@@ -71,6 +71,9 @@ def main():
     author.call(post_path, 204, method="DELETE")
     admin.call(second_path + "/restore", 409, method="POST", body={"reason": "Cannot revive owner deletion"})
     reporter.call(post_path, 404)
+    check_denied_range(author, args.origin + asset["url"])
+    assert fetch(admin, Request(evidence), 200)[0] == fixture_png()
+    print("PASS exact report hold preserved private bytes after owner deleted the original")
     group_id = author.call("/groups", 201, method="POST", body={
         "slug": "reported-archive", "name": "Reported archive fixture", "visibility": "public",
     }, extra_headers=key())["data"]["id"]
