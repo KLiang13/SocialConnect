@@ -12,7 +12,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Open [SocialConnect](http://localhost:3000) and register a local account. The setup script creates a local `.env` and preserves an existing one. Compose starts the database and object storage, applies versioned migrations, and exposes the application on loopback. [Readiness](http://localhost:3000/readyz) returns HTTP 200 when the application is ready. Set `SOCIALCONNECT_PORT` before starting Compose if port 3000 is occupied.
+Open [SocialConnect](http://localhost:3100) and register a local account. The setup script creates a local `.env` and preserves an existing one. Compose starts the database and object storage, applies versioned migrations, and exposes the application on loopback. [Readiness](http://localhost:3100/readyz) returns HTTP 200 when the application is ready. Set `SOCIALCONNECT_PORT` before starting Compose if port 3100 is occupied.
 
 Run `docker compose logs --tail 100` to inspect startup failures. Use `docker compose down` to stop the application and retain its data.
 

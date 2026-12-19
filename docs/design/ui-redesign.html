@@ -1,0 +1,58 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SocialConnect UI v2: thiết kế lại giao diện</title>
+<style>
+:root{color-scheme:light;--bg:#F2F3EE;--s:#fff;--t:#16201D;--m:#56635E;--b:#D9DDD4;--p:#0B6E63}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.55 ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 20px 80px;display:grid;gap:32px}
+h1{font-size:2rem;letter-spacing:-.02em;margin:0}h2{font-size:1.25rem;margin:0 0 12px}h3{font-size:1rem;margin:16px 0 6px}
+section{background:var(--s);border:1px solid var(--b);border-radius:16px;padding:24px}
+p{margin:0 0 8px}.m{color:var(--m)}code{font:13px ui-monospace,Consolas,monospace;color:var(--m)}
+.sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.sw{display:grid;grid-template-columns:28px 1fr;gap:2px 10px;align-items:center}.sw i{grid-row:span 2;width:28px;height:28px;border-radius:8px;border:1px solid var(--b)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 10px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
+ul{margin:0;padding-left:20px}
+</style></head><body><main>
+<header><h1>Thiết kế lại giao diện SocialConnect</h1>
+<p class="m">Cập nhật 2026-12-19 · Chế độ Operate (màn hình làm việc) · Hướng: chuẩn mạng xã hội, sạch và tinh · Danh tính mới, bỏ xanh kiểu Facebook.</p></header>
+
+<section><h2>Khách hàng và luồng chính</h2>
+<p>Người dùng Việt Nam trên desktop và mobile: kết bạn, đăng bài ảnh/video, nhắn tin realtime, xem Story, vào nhóm/Page. Vai trò phụ: quản trị nhóm/Page, admin xử lý báo cáo.</p>
+<p>Luồng: đăng ký/đăng nhập → Trang chủ (Story + bảng tin) → mở bài/hồ sơ → nhắn tin → thông báo. Mọi luồng đều có đủ trạng thái loading, empty, error, không có quyền.</p></section>
+
+<section><h2>Danh tính thị giác</h2>
+<p>Nền trung tính ấm, một màu chủ đạo xanh thông (teal) cho hành động chính và trạng thái đang chọn, một màu san hô cho huy hiệu chưa đọc. Khối bo 16px, bóng nhẹ có offset, đường kẻ 1px. Chữ dùng system stack (tiếng Việt đầy đủ dấu, không tải font ngoài). Icon vẽ tay, một nét 1.75px.</p>
+<h3>Light</h3><div class="sws"><div class="sw"><i style="background:#F2F3EE"></i><b>canvas</b><code>#F2F3EE</code></div><div class="sw"><i style="background:#FFFFFF"></i><b>surface</b><code>#FFFFFF</code></div><div class="sw"><i style="background:#E9EBE4"></i><b>surfaceMuted</b><code>#E9EBE4</code></div><div class="sw"><i style="background:#16201D"></i><b>text</b><code>#16201D</code></div><div class="sw"><i style="background:#56635E"></i><b>muted</b><code>#56635E</code></div><div class="sw"><i style="background:#D9DDD4"></i><b>border</b><code>#D9DDD4</code></div><div class="sw"><i style="background:#0B6E63"></i><b>primary</b><code>#0B6E63</code></div><div class="sw"><i style="background:#FFFFFF"></i><b>primaryText</b><code>#FFFFFF</code></div><div class="sw"><i style="background:#DDEFEA"></i><b>primarySoft</b><code>#DDEFEA</code></div><div class="sw"><i style="background:#09594F"></i><b>link</b><code>#09594F</code></div><div class="sw"><i style="background:#E6ECE6"></i><b>hover</b><code>#E6ECE6</code></div><div class="sw"><i style="background:#0B6E63"></i><b>focus</b><code>#0B6E63</code></div><div class="sw"><i style="background:#C23B22"></i><b>accent</b><code>#C23B22</code></div><div class="sw"><i style="background:#FFFFFF"></i><b>accentText</b><code>#FFFFFF</code></div><div class="sw"><i style="background:#167D3D"></i><b>success</b><code>#167D3D</code></div><div class="sw"><i style="background:#B42318"></i><b>danger</b><code>#B42318</code></div><div class="sw"><i style="background:#FBE9E7"></i><b>dangerSoft</b><code>#FBE9E7</code></div><div class="sw"><i style="background:#8A4B08"></i><b>warning</b><code>#8A4B08</code></div><div class="sw"><i style="background:rgba(14,24,21,0.55)"></i><b>overlay</b><code>rgba(14,24,21,0.55)</code></div></div>
+<h3>Dark</h3><div class="sws"><div class="sw"><i style="background:#0E1311"></i><b>canvas</b><code>#0E1311</code></div><div class="sw"><i style="background:#161C1A"></i><b>surface</b><code>#161C1A</code></div><div class="sw"><i style="background:#202826"></i><b>surfaceMuted</b><code>#202826</code></div><div class="sw"><i style="background:#E8EEEB"></i><b>text</b><code>#E8EEEB</code></div><div class="sw"><i style="background:#A2B0AA"></i><b>muted</b><code>#A2B0AA</code></div><div class="sw"><i style="background:#2C3733"></i><b>border</b><code>#2C3733</code></div><div class="sw"><i style="background:#3CC4AE"></i><b>primary</b><code>#3CC4AE</code></div><div class="sw"><i style="background:#05201B"></i><b>primaryText</b><code>#05201B</code></div><div class="sw"><i style="background:#18332E"></i><b>primarySoft</b><code>#18332E</code></div><div class="sw"><i style="background:#6FD9C6"></i><b>link</b><code>#6FD9C6</code></div><div class="sw"><i style="background:#212A27"></i><b>hover</b><code>#212A27</code></div><div class="sw"><i style="background:#6FD9C6"></i><b>focus</b><code>#6FD9C6</code></div><div class="sw"><i style="background:#FF8F78"></i><b>accent</b><code>#FF8F78</code></div><div class="sw"><i style="background:#2B0A03"></i><b>accentText</b><code>#2B0A03</code></div><div class="sw"><i style="background:#6FD68C"></i><b>success</b><code>#6FD68C</code></div><div class="sw"><i style="background:#FF9A96"></i><b>danger</b><code>#FF9A96</code></div><div class="sw"><i style="background:#3A1F1D"></i><b>dangerSoft</b><code>#3A1F1D</code></div><div class="sw"><i style="background:#FFD087"></i><b>warning</b><code>#FFD087</code></div><div class="sw"><i style="background:rgba(0,0,0,0.65)"></i><b>overlay</b><code>rgba(0,0,0,0.65)</code></div></div>
+<p class="m" style="margin-top:12px">Nguồn chuẩn: <code>design/tokens.json</code> → <code>frontend/app/tokens.generated.css</code> (sinh bằng <code>tools/generate_starter.py</code>).</p></section>
+
+<section><h2>Shell điều hướng</h2>
+<table><tr><th>Viewport</th><th>Cấu trúc</th></tr>
+<tr><td>≥1024px</td><td>Rail trái 264px (logo, 11 mục, khối Tài khoản mở menu lên trên); cột nội dung tối đa 720px (1040px cho Tin nhắn).</td></tr>
+<tr><td>768–1023px</td><td>Rail rút gọn 76px chỉ còn icon; menu tài khoản mở sang phải.</td></tr>
+<tr><td>≤767px</td><td>Top bar (logo + avatar tài khoản) và thanh dưới 5 mục: Trang chủ, Tìm kiếm, Tạo bài viết, Thông báo, Tin nhắn. Các mục còn lại (Kết nối, Nhóm, Trang, Đã lưu, Báo cáo, Cài đặt, Quản trị) nằm trong menu Tài khoản.</td></tr></table>
+<p style="margin-top:8px">Huy hiệu thông báo chưa đọc cập nhật theo sự kiện realtime. Khách (chưa đăng nhập) và các trang đăng nhập/đăng ký/Story không hiện shell.</p></section>
+
+<section><h2>Thành phần dùng chung</h2>
+<ul><li><b>Avatar</b>: chữ cái đầu, 6 tông màu cố định theo tên, vòng nhấn cho Story chưa xem.</li>
+<li><b>PageHeader</b>: h1 + nút quay lại tùy chọn (thay cho liên kết “SocialConnect” cũ).</li>
+<li><b>PostCard</b>: tác giả, chip đối tượng (Công khai / Bạn bè / Chỉ mình tôi), nội dung, media, số cảm xúc, “Mở bài viết”.</li>
+<li><b>Nút</b>: mặc định viền; chính (submit trong form) màu teal; nguy hiểm (hủy kết bạn, xóa, chặn, thu hồi phiên) viền đỏ; lựa chọn đang bật (<code>aria-pressed</code>) nền teal nhạt.</li>
+<li><b>Form</b>: thẻ trắng, nhãn trên ô nhập, focus ring 3px, ô nhập ≥44px.</li>
+<li><b>Trạng thái</b>: loading = vòng xoay + chữ; error = dải đỏ nhạt; thành công = dấu tích xanh; empty = khung nét đứt có icon và câu hướng dẫn.</li></ul></section>
+
+<section><h2>Từng màn hình</h2>
+<table><tr><th>Route</th><th>Thiết kế</th></tr>
+<tr><td>/login, /register</td><td>Chia đôi: panel teal với 3 giá trị thật của sản phẩm; form bên phải. Mobile: dải thương hiệu + form. Nút Hiện/Ẩn mật khẩu nằm trong ô.</td></tr>
+<tr><td>/</td><td>Lời chào, ô “Bạn đang nghĩ gì?” (liên kết tới tạo bài), dải Story, bảng tin Xếp hạng/Mới nhất.</td></tr>
+<tr><td>/u/[username]</td><td>Ảnh bìa + avatar lớn chồng lên, giới thiệu, hàng hành động theo quan hệ (Nhắn tin/Kết bạn/Chấp nhận…).</td></tr>
+<tr><td>/messages</td><td>Desktop: danh sách hội thoại 320px + khung chat, bong bóng của mình căn phải; mobile: một ngăn, có nút quay lại.</td></tr>
+<tr><td>/friends, /groups, /pages, /search</td><td>Hàng người/nhóm có avatar, tab dạng chip cuộn ngang, hành động bên phải.</td></tr>
+<tr><td>/notifications</td><td>Hàng có avatar, chưa đọc nền teal nhạt.</td></tr>
+<tr><td>/posts/new, /posts/[id], /settings, /reports, /admin/reports</td><td>Thẻ form/nội dung theo hệ thống chung, hành động nguy hiểm tách màu.</td></tr>
+<tr><td>/stories/[id]</td><td>Luôn tối bất kể theme, khung media bo 20px, thanh tiến độ, điều khiển dạng chip.</td></tr></table></section>
+
+<section><h2>Truy cập và chuyển động</h2>
+<ul><li>Tương phản chữ thường ≥4.5:1 ở cả hai theme; focus-visible rõ; vùng chạm ≥44px trên mobile.</li>
+<li>Chuyển động chỉ 120–160ms (menu, hover); tắt khi <code>prefers-reduced-motion</code>.</li>
+<li>Giữ nguyên tên truy cập mà e2e dùng: “Điều hướng chính”, “Tài khoản”, “Hồ sơ”, “Đăng xuất”, nhãn form, nút “Hiện/Ẩn mật khẩu”.</li></ul></section>
+</main></body></html>

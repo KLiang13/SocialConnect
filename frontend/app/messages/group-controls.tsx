@@ -1,6 +1,10 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
+import { Button } from '@/components/base/buttons/button';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
+import { Input } from '@/components/base/input/input';
+import { RadioButton, RadioGroup } from '@/components/base/radio-buttons/radio-buttons';
 import { request } from '../identity/api';
 
 type User = { id: string; displayName: string };
@@ -11,8 +15,8 @@ export type GroupFields = {
 };
 type FriendPage = { data: User[]; page: { nextCursor: string | null } };
 
-export function GroupControls({ me, chat, onChanged, membersOpen, onMembersToggle }: {
-  me: string; chat?: GroupFields; onChanged?: () => void; membersOpen?: boolean; onMembersToggle?: (open: boolean) => void;
+export function GroupControls({ me, chat, onChanged, onOpen, membersOpen, onMembersToggle }: {
+  me: string; chat?: GroupFields; onChanged?: () => void; onOpen?: (id?: string) => void; membersOpen?: boolean; onMembersToggle?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [friends, setFriends] = useState<FriendPage>();
@@ -59,7 +63,8 @@ export function GroupControls({ me, chat, onChanged, membersOpen, onMembersToggl
       if (chat) {
         setOpen(false); setSelected([]); onChanged?.();
       } else {
-        window.location.assign('/messages/' + encodeURIComponent(response.data.id));
+        if (onOpen) onOpen(response.data.id);
+        else window.location.assign('/messages/' + encodeURIComponent(response.data.id));
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'Không thể lưu nhóm chat.'); }
     finally { setBusy(false); }
@@ -70,52 +75,47 @@ export function GroupControls({ me, chat, onChanged, membersOpen, onMembersToggl
     setBusy(true); setError('');
     try {
       await request(path + '/members/' + encodeURIComponent(userId), role ? 'PATCH' : 'DELETE', role ? { role } : undefined);
-      if (!role && userId === me) window.location.assign('/messages');
+      if (!role && userId === me) { if (onOpen) onOpen(); else window.location.assign('/messages'); }
       else onChanged?.();
     } catch (e) { setError(e instanceof Error ? e.message : 'Không thể cập nhật thành viên.'); }
     finally { setBusy(false); }
   }
 
   const candidates = friends?.data.filter(user => !chat?.members.some(member => member.user.id === user.id)) ?? [];
-  return <section aria-label={chat ? 'Quản lý nhóm chat' : 'Tạo nhóm chat'}>
-    {error && <p role="alert">{error}</p>}
-    {chat && <details open={membersOpen} onToggle={event => onMembersToggle?.(event.currentTarget.open)}>
-      <summary>Thành viên nhóm chat</summary>
-      <ul className="edge-list">{chat.members.map(member => <li key={member.user.id}>
-        <span>{member.user.displayName} · {member.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</span>
-        {member.permissions.canChangeRole && <button type="button" disabled={busy}
+  return <section aria-label={chat ? 'Quản lý nhóm chat' : 'Tạo nhóm chat'} className="flex flex-col gap-3">
+    {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
+    {chat && <details className="rounded-lg bg-secondary p-3" open={membersOpen} onToggle={event => onMembersToggle?.(event.currentTarget.open)}>
+      <summary className="cursor-pointer text-md font-semibold text-primary">Thành viên nhóm chat</summary>
+      <ul className="mt-3 flex flex-col gap-2">{chat.members.map(member => <li key={member.user.id} className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 flex-1 text-md text-secondary">{member.user.displayName} · {member.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</span>
+        {member.permissions.canChangeRole && <Button size="sm" color="secondary" isDisabled={busy}
           aria-label={(member.role === 'admin' ? 'Hạ quyền ' : 'Nâng quyền ') + member.user.displayName}
-          onClick={() => void change(member.user.id, member.role === 'admin' ? 'member' : 'admin')}>
+          onPress={() => void change(member.user.id, member.role === 'admin' ? 'member' : 'admin')}>
           {member.role === 'admin' ? 'Hạ quyền' : 'Nâng quyền'}
-        </button>}
-        {member.permissions.canRemove && <button type="button" disabled={busy}
+        </Button>}
+        {member.permissions.canRemove && <Button size="sm" color="secondary-destructive" isDisabled={busy}
           aria-label={'Xóa ' + member.user.displayName + ' khỏi nhóm chat'}
-          onClick={() => void change(member.user.id)}>Xóa khỏi nhóm chat</button>}
+          onPress={() => void change(member.user.id)}>Xóa khỏi nhóm chat</Button>}
       </li>)}</ul>
-      {chat.canLeave && <button type="button" disabled={busy} onClick={() => void change(me)}>Rời nhóm chat</button>}
+      {chat.canLeave && <Button size="sm" color="secondary-destructive" className="mt-3" isDisabled={busy} onPress={() => void change(me)}>Rời nhóm chat</Button>}
     </details>}
-    {(!chat || chat.canAddMembers) && <button type="button" aria-expanded={open} disabled={busy || loading}
-      onClick={toggle}>{chat ? 'Thêm thành viên' : 'Tạo nhóm chat'}</button>}
-    {open && (!chat || chat.canAddMembers) && <form onSubmit={submit}>
-      {!chat && <label>Tên nhóm chat<input value={name} onChange={event => setName(event.target.value)}
-        maxLength={100} required disabled={busy} /></label>}
-      <fieldset disabled={busy}>
-        <legend>{chat ? 'Chọn một người bạn' : 'Chọn từ 2 đến 19 người bạn'}</legend>
-        {loading && <p role="status">Đang tải bạn bè…</p>}
-        {friends && !candidates.length && <p>Không có bạn bè phù hợp trên trang này.</p>}
-        {candidates.map(user => <label key={user.id}>
-          <input type={chat ? 'radio' : 'checkbox'} name="group-peer" checked={selected.includes(user.id)}
-            disabled={!chat && selected.length === 19 && !selected.includes(user.id)}
-            onChange={event => {
-              const checked = event.target.checked;
-              setSelected(previous => chat ? [user.id] : checked ? [...previous, user.id] : previous.filter(id => id !== user.id));
-            }} />
-          {user.displayName}
-        </label>)}
-        {friends?.page.nextCursor && <button type="button" disabled={loading}
-          onClick={() => void loadFriends(friends.page.nextCursor ?? undefined)}>Xem thêm bạn bè</button>}
+    {(!chat || chat.canAddMembers) && <Button color="secondary" className="self-start" aria-expanded={open} isDisabled={busy || loading}
+      onPress={toggle}>{chat ? 'Thêm thành viên' : 'Tạo nhóm chat'}</Button>}
+    {open && (!chat || chat.canAddMembers) && <form onSubmit={submit} className="flex flex-col gap-3 rounded-lg bg-secondary p-3">
+      {!chat && <Input label="Tên nhóm chat" value={name} onChange={setName} maxLength={100} isRequired hideRequiredIndicator isDisabled={busy} />}
+      <fieldset disabled={busy} className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium text-secondary">{chat ? 'Chọn một người bạn' : 'Chọn từ 2 đến 19 người bạn'}</legend>
+        {loading && <p role="status" className="text-sm text-tertiary">Đang tải bạn bè…</p>}
+        {friends && !candidates.length && <p className="text-sm text-tertiary">Không có bạn bè phù hợp trên trang này.</p>}
+        {chat ? <RadioGroup aria-label="Chọn một người bạn" value={selected[0] ?? ''} onChange={value => setSelected([value])}>
+          {candidates.map(user => <RadioButton key={user.id} value={user.id} label={user.displayName} />)}
+        </RadioGroup> : candidates.map(user => <Checkbox key={user.id} label={user.displayName} isSelected={selected.includes(user.id)}
+          isDisabled={selected.length === 19 && !selected.includes(user.id)}
+          onChange={checked => setSelected(previous => checked ? [...previous, user.id] : previous.filter(id => id !== user.id))} />)}
+        {friends?.page.nextCursor && <Button size="sm" color="secondary" className="self-start" isDisabled={loading}
+          onPress={() => void loadFriends(friends.page.nextCursor ?? undefined)}>Xem thêm bạn bè</Button>}
       </fieldset>
-      <button disabled={busy || !valid}>{chat ? 'Lưu thành viên' : 'Tạo nhóm'}</button>
+      <Button type="submit" className="self-start" isDisabled={busy || !valid}>{chat ? 'Lưu thành viên' : 'Tạo nhóm'}</Button>
     </form>}
   </section>;
 }

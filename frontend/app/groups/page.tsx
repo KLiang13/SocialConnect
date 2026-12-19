@@ -1,5 +1,5 @@
-import Groups from './groups';
+import GroupsHome from './home';
 
 export default function GroupsPage() {
-  return <Groups />;
+  return <GroupsHome />;
 }

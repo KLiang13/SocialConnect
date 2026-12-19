@@ -6,6 +6,11 @@ import { ApiError, request } from '../../../identity/api';
 import { useLiveAccess } from '../../../identity/live';
 import { reportKinds, reportReasons } from '../../../reports/report-button';
 import { statuses, type Report } from '../../../reports/report-list';
+import { ArrowLeft } from '@untitledui/icons';
+import { LoadingIndicator } from '@/components/application/loading-indicator/loading-indicator';
+import { Badge } from '@/components/base/badges/badges';
+import { Button } from '@/components/base/buttons/button';
+import { TextArea } from '@/components/base/textarea/textarea';
 
 const labels = { dismiss: 'Bác bỏ', resolve: 'Đóng báo cáo', hide: 'Ẩn nội dung', suspend: 'Đình chỉ tài khoản', restore: 'Khôi phục' };
 const states: Record<string, string> = {
@@ -63,38 +68,45 @@ export default function AdminReportView({ id }: { id: string }) {
   }
 
   const evidence = report?.targetSnapshot;
-  return <main className="starter"><section className="starter-card">
-    <Link href="/admin/reports">Danh sách báo cáo</Link><h1>Chi tiết báo cáo</h1>
-    {error && <p role="alert">{error}</p>}
-    {!report && !error && <p role="status">Đang tải báo cáo…</p>}
+  const panel = 'rounded-xl bg-primary p-5 shadow-xs ring-1 ring-secondary flex flex-col gap-3';
+  return <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 lg:py-10">
+    <header className="flex flex-col items-start gap-3">
+      <Button href="/admin/reports" size="sm" color="link-gray" iconLeading={ArrowLeft}>Danh sách báo cáo</Button>
+      <h1 className="text-display-xs font-semibold text-primary">Chi tiết báo cáo</h1>
+    </header>
+    {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
+    {!report && !error && <div role="status" className="py-10"><LoadingIndicator size="md" label="Đang tải báo cáo…" /></div>}
     {report && <>
-      <p>{reportKinds[report.targetKind]} · {reportReasons[report.reason]} · {statuses[report.status]}</p>
-      <p>Người báo cáo: {report.reporter.displayName} (@{report.reporter.username})</p>
-      {report.details && <p>{report.details}</p>}
-      <p>Trạng thái hiện tại: {states[report.targetState]}</p>
-      <section aria-label="Bằng chứng">
-        <h2>Bằng chứng lúc báo cáo</h2>
+      <div className={panel}>
+        <p className="flex flex-wrap items-center gap-2 text-md font-semibold text-primary">{reportKinds[report.targetKind]} · {reportReasons[report.reason]} · <Badge type="pill-color" color={report.status === 'open' ? 'warning' : report.status === 'resolved' ? 'success' : 'gray'} size="sm">{statuses[report.status]}</Badge></p>
+        <p className="text-md text-secondary">Người báo cáo: {report.reporter.displayName} (@{report.reporter.username})</p>
+        {report.details && <p className="text-md text-secondary">{report.details}</p>}
+        <p className="text-md text-secondary">Trạng thái hiện tại: {states[report.targetState]}</p>
+      </div>
+      <section aria-label="Bằng chứng" className={panel}>
+        <h2 className="text-lg font-semibold text-primary">Bằng chứng lúc báo cáo</h2>
         {evidence ? <>
-          <strong>{evidence.name ?? evidence.displayName ?? evidence.actor?.displayName}</strong>
-          <p className="post-body">{evidence.body ?? evidence.description ?? evidence.bio}</p>
+          <strong className="text-md font-semibold text-primary">{evidence.name ?? evidence.displayName ?? evidence.actor?.displayName}</strong>
+          <p className="text-md whitespace-pre-wrap text-secondary">{evidence.body ?? evidence.description ?? evidence.bio}</p>
           {report.evidenceMedia.filter(asset => asset.url.startsWith('/api/v1' + path + '/media/')).map(asset =>
             asset.mimeType.startsWith('video/')
-              ? <video key={asset.id} className="profile-photo" src={asset.url} controls preload="metadata" />
-              : <img key={asset.id} className="profile-photo" src={asset.url} alt="Tệp bằng chứng" />)}
-        </> : <p>Bằng chứng đã hết hạn.</p>}
+              ? <video key={asset.id} className="max-h-[32rem] w-full rounded-lg bg-secondary object-contain" src={asset.url} controls preload="metadata" />
+              : <img key={asset.id} className="max-h-[32rem] w-full rounded-lg bg-secondary object-contain" src={asset.url} alt="Tệp bằng chứng" />)}
+        </> : <p className="text-sm text-tertiary">Bằng chứng đã hết hạn.</p>}
       </section>
-      <div className="edge-controls">{report.allowedActions.map(item => <button key={item} type="button"
-        disabled={busy} aria-pressed={action === item} onClick={() => setAction(item)}>{labels[item]}</button>)}</div>
-      {action && report.allowedActions.includes(action) && <form className="identity-form" onSubmit={apply}>
-        <label>Lý do xử lý<textarea value={reason} maxLength={1000} required onChange={event => setReason(event.target.value)} /></label>
-        <button disabled={busy || !reason.trim()}>Xác nhận {labels[action].toLowerCase()}</button>
+      <div className="flex flex-wrap gap-2">{report.allowedActions.map(item => <Button key={item} size="sm"
+        color={action === item ? 'primary' : item === 'suspend' || item === 'hide' ? 'secondary-destructive' : 'secondary'}
+        isDisabled={busy} aria-pressed={action === item} onPress={() => setAction(item)}>{labels[item]}</Button>)}</div>
+      {action && report.allowedActions.includes(action) && <form className={panel} onSubmit={apply}>
+        <TextArea label="Lý do xử lý" value={reason} maxLength={1000} isRequired hideRequiredIndicator onChange={setReason} />
+        <Button type="submit" className="self-start" isDisabled={busy || !reason.trim()}>Xác nhận {labels[action].toLowerCase()}</Button>
       </form>}
-      <section aria-label="Lịch sử xử lý"><h2>Lịch sử xử lý</h2>
-        <ul className="edge-list">{report.audit.map(entry => <li key={entry.id}>
-          <strong>{labels[entry.action]}</strong><p>{entry.reason}</p>
-          <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString('vi-VN')}</time>
+      <section aria-label="Lịch sử xử lý" className={panel}><h2 className="text-lg font-semibold text-primary">Lịch sử xử lý</h2>
+        <ul className="flex flex-col divide-y divide-secondary">{report.audit.map(entry => <li key={entry.id} className="flex flex-col gap-1 py-3">
+          <strong className="text-md font-semibold text-primary">{labels[entry.action]}</strong><p className="text-md text-secondary">{entry.reason}</p>
+          <time dateTime={entry.createdAt} className="text-sm text-tertiary">{new Date(entry.createdAt).toLocaleString('vi-VN')}</time>
         </li>)}</ul>
       </section>
     </>}
-  </section></main>;
+  </div>;
 }

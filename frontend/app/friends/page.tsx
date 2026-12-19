@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Users01 } from '@untitledui/icons';
+import { EmptyState } from '@/components/application/empty-state/empty-state';
+import { LoadingIndicator } from '@/components/application/loading-indicator/loading-indicator';
+import { Tabs } from '@/components/application/tabs/tabs';
+import { Avatar } from '@/components/base/avatar/avatar';
+import { Button } from '@/components/base/buttons/button';
+import { initials } from '@/utils/initials';
 import { ApiError, request, type Profile } from '../identity/api';
 
 type Peer = Pick<Profile, 'id' | 'username' | 'displayName'>;
@@ -15,6 +22,7 @@ const paths: Record<Tab, string> = {
   friends: '', incoming: '/friends/requests?direction=incoming',
   outgoing: '/friends/requests?direction=outgoing', suggestions: '/friends/suggestions', blocks: '/blocks',
 };
+const tabItems = (Object.keys(labels) as Tab[]).map(key => ({ id: key, label: labels[key] }));
 
 export default function Friends() {
   const [id, setID] = useState('');
@@ -25,6 +33,8 @@ export default function Friends() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  // Gợi ý đã gửi lời mời trong phiên này: giữ người đó trên danh sách để còn hủy, chỉ ẩn khi tải lại trang.
+  const [sent, setSent] = useState<Set<string>>(new Set());
   const path = tab === 'friends' ? '/users/' + id + '/friends' : paths[tab];
 
   function fault(e: unknown) {
@@ -42,7 +52,7 @@ export default function Friends() {
   useEffect(() => {
     if (!id) return;
     let active = true;
-    setLoading(true); setItems([]); setCursor(null); setError('');
+    setLoading(true); setItems([]); setCursor(null); setError(''); setSent(new Set());
     request<Page>(path).then(result => {
       if (active) {
         setItems(result.data.map(item => 'peer' in item ? item.peer : item));
@@ -52,10 +62,10 @@ export default function Friends() {
     return () => { active = false; };
   }, [id, path, revision]);
 
-  async function act(url: string, method: string) {
+  async function act(url: string, method: string, onDone?: () => void) {
     if (busy) return;
     setBusy(true); setError('');
-    try { await request(url, method); setRevision(value => value + 1); }
+    try { await request(url, method); if (onDone) onDone(); else setRevision(value => value + 1); }
     catch (e) { fault(e); }
     finally { setBusy(false); }
   }
@@ -74,26 +84,34 @@ export default function Friends() {
     finally { setBusy(false); }
   }
 
-  return <main className="starter"><section className="starter-card">
-    <Link href="/">SocialConnect</Link><h1>Kết nối</h1>
-    <nav aria-label="Danh sách kết nối" className="edge-controls">
-      {(Object.keys(labels) as Tab[]).map(key =>
-        <button key={key} type="button" aria-pressed={key === tab} disabled={busy}
-          onClick={() => { setLoading(true); setTab(key); if (key === tab) setRevision(v => v + 1); }}>{labels[key]}</button>)}
-    </nav>
-    {loading && <p role="status">Đang tải…</p>}
-    {error && <p role="alert">{error}</p>}
-    {!loading && !error && items.length === 0 && <p>Danh sách trống.</p>}
-    <ul className="edge-list">{items.map(peer => <li key={peer.id}>
-      {tab === 'blocks' ? <span>{peer.displayName} · @{peer.username}</span> : <Link href={'/u/' + peer.username}>{peer.displayName}</Link>}
-      <div className="edge-controls">
-        {tab === 'incoming' && <button type="button" disabled={busy} onClick={() => void act('/friends/' + peer.id, 'PUT')}>Chấp nhận</button>}
-        {(tab === 'incoming' || tab === 'outgoing') && <button type="button" disabled={busy} onClick={() => void act('/friends/requests/' + peer.id, 'DELETE')}>{tab === 'incoming' ? 'Từ chối' : 'Hủy lời mời'}</button>}
-        {tab === 'suggestions' && <button type="button" disabled={busy} onClick={() => void act('/friends/requests/' + peer.id, 'POST')}>Kết bạn</button>}
-        {tab === 'friends' && <button type="button" disabled={busy} onClick={() => void act('/friends/' + peer.id, 'DELETE')}>Hủy kết bạn</button>}
-        {tab === 'blocks' && <button type="button" disabled={busy} onClick={() => void act('/blocks/' + peer.id, 'DELETE')}>Bỏ chặn</button>}
+  return <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 lg:py-10">
+    <h1 className="text-display-xs font-semibold text-primary">Kết nối</h1>
+    <Tabs selectedKey={tab} onSelectionChange={key => { setLoading(true); setTab(key as Tab); if (key === tab) setRevision(v => v + 1); }}>
+      <Tabs.List type="button-brand" size="sm" aria-label="Danh sách kết nối" items={tabItems} className="flex-wrap">
+        {item => <Tabs.Item id={item.id} label={item.label} isDisabled={busy} />}
+      </Tabs.List>
+    </Tabs>
+    {loading && <div role="status" className="py-10"><LoadingIndicator size="md" label="Đang tải…" /></div>}
+    {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
+    {!loading && !error && items.length === 0 && <EmptyState size="md" className="py-10">
+      <EmptyState.Header><EmptyState.FeaturedIcon icon={Users01} color="brand" /></EmptyState.Header>
+      <EmptyState.Content><EmptyState.Title>Danh sách trống.</EmptyState.Title></EmptyState.Content>
+    </EmptyState>}
+    <ul className="flex flex-col gap-3">{items.map(peer => <li key={peer.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-primary p-5 shadow-xs ring-1 ring-secondary">
+      <Avatar size="lg" initials={initials(peer.displayName)} />
+      {tab === 'blocks'
+        ? <span className="min-w-0 flex-1 text-md font-medium text-primary">{peer.displayName} · @{peer.username}</span>
+        : <Link href={'/u/' + peer.username} className="min-w-0 flex-1 truncate text-md font-semibold text-primary hover:underline">{peer.displayName}<span className="block text-sm font-normal text-tertiary">@{peer.username}</span></Link>}
+      <div className="flex flex-wrap gap-2">
+        {tab === 'incoming' && <Button size="sm" isDisabled={busy} onPress={() => void act('/friends/' + peer.id, 'PUT')}>Chấp nhận</Button>}
+        {(tab === 'incoming' || tab === 'outgoing') && <Button size="sm" color="secondary-destructive" isDisabled={busy} onPress={() => void act('/friends/requests/' + peer.id, 'DELETE')}>{tab === 'incoming' ? 'Từ chối' : 'Hủy lời mời'}</Button>}
+        {tab === 'suggestions' && (sent.has(peer.id)
+          ? <Button size="sm" color="secondary-destructive" isDisabled={busy} onPress={() => void act('/friends/requests/' + peer.id, 'DELETE', () => setSent(old => { const next = new Set(old); next.delete(peer.id); return next; }))}>Hủy lời mời</Button>
+          : <Button size="sm" isDisabled={busy} onPress={() => void act('/friends/requests/' + peer.id, 'POST', () => setSent(old => new Set(old).add(peer.id)))}>Kết bạn</Button>)}
+        {tab === 'friends' && <Button size="sm" color="secondary-destructive" isDisabled={busy} onPress={() => void act('/friends/' + peer.id, 'DELETE')}>Hủy kết bạn</Button>}
+        {tab === 'blocks' && <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void act('/blocks/' + peer.id, 'DELETE')}>Bỏ chặn</Button>}
       </div>
     </li>)}</ul>
-    {cursor && <button type="button" disabled={busy} onClick={() => void more()}>Xem thêm</button>}
-  </section></main>;
+    {cursor && <Button color="secondary" isDisabled={busy} onPress={() => void more()}>Xem thêm</Button>}
+  </div>;
 }

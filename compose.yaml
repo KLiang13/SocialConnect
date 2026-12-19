@@ -62,7 +62,7 @@ services:
     environment:
       APP_ENV: development
       LISTEN_ADDR: 0.0.0.0:8080
-      PUBLIC_ORIGIN: http://localhost:${SOCIALCONNECT_PORT:-3000}
+      PUBLIC_ORIGIN: http://localhost:${SOCIALCONNECT_PORT:-3100}
       TRUST_CADDY_CLIENT_IP: 'true'
       DATABASE_URL: postgresql://socialconnect:${POSTGRES_PASSWORD}@postgres:5432/socialconnect?sslmode=disable
       REDIS_URL: redis://redis:6379/0
@@ -79,7 +79,7 @@ services:
     image: caddy:2.10.2-alpine
     depends_on: [backend, frontend]
     ports:
-      - "127.0.0.1:${SOCIALCONNECT_PORT:-3000}:3000"
+      - "127.0.0.1:${SOCIALCONNECT_PORT:-3100}:3000"
     volumes:
       - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
 volumes:

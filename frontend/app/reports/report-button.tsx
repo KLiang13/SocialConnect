@@ -2,6 +2,10 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { AlertTriangle } from '@untitledui/icons';
+import { Button } from '@/components/base/buttons/button';
+import { NativeSelect } from '@/components/base/select/select-native';
+import { TextArea } from '@/components/base/textarea/textarea';
 import { request } from '../identity/api';
 
 export const reportKinds = {
@@ -35,16 +39,15 @@ export default function ReportButton({ kind, id }: { kind: keyof typeof reportKi
     finally { setBusy(false); }
   }
 
-  if (sent) return <p role="status">Đã gửi báo cáo. <Link href="/reports">Xem báo cáo của tôi</Link></p>;
-  return <div>
-    <button type="button" aria-expanded={open} disabled={busy} onClick={() => setOpen(!open)}>Báo cáo {reportKinds[kind].toLowerCase()}</button>
-    {open && <form aria-label={'Báo cáo ' + reportKinds[kind].toLowerCase()} className="identity-form" onSubmit={submit}>
-      <label>Lý do báo cáo<select name="reason" required>
-        {Object.entries(reportReasons).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-      </select></label>
-      <label>Mô tả báo cáo<textarea name="details" maxLength={1000} /></label>
-      {error && <p role="alert">{error}</p>}
-      <button disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi báo cáo'}</button>
+  if (sent) return <p role="status" className="text-sm font-medium text-success-primary">Đã gửi báo cáo. <Link href="/reports" className="underline">Xem báo cáo của tôi</Link></p>;
+  return <div className="flex flex-col items-start gap-3">
+    <button type="button" aria-expanded={open} disabled={busy} aria-label={'Báo cáo ' + reportKinds[kind].toLowerCase()} title={'Báo cáo ' + reportKinds[kind].toLowerCase()} onClick={() => setOpen(!open)}
+      className="inline-flex size-8 items-center justify-center rounded-full text-fg-error-secondary outline-focus-ring transition hover:bg-error-primary focus-visible:outline-2 disabled:opacity-50"><AlertTriangle aria-hidden="true" className="size-5" /></button>
+    {open && <form aria-label={'Báo cáo ' + reportKinds[kind].toLowerCase()} className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-secondary p-4" onSubmit={submit}>
+      <NativeSelect label="Lý do báo cáo" name="reason" required options={Object.entries(reportReasons).map(([value, label]) => ({ value, label }))} />
+      <TextArea label="Mô tả báo cáo" name="details" maxLength={1000} />
+      {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
+      <Button type="submit" isDisabled={busy} isLoading={busy} showTextWhileLoading>{busy ? 'Đang gửi…' : 'Gửi báo cáo'}</Button>
     </form>}
   </div>;
 }

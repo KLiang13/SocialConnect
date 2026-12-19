@@ -1,16 +1,32 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FC, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, Image01, Lock01, Monitor01, Sun, User01 } from '@untitledui/icons';
+import { Avatar } from '@/components/base/avatar/avatar';
+import { LoadingIndicator } from '@/components/application/loading-indicator/loading-indicator';
+import { cx } from '@/utils/cx';
+import { initials } from '@/utils/initials';
 import { ApiError, request, type Profile } from '../identity/api';
-import { ThemeControl } from './theme-control';
+import {
+  AppearanceSection, PasswordSection, PhotosSection, ProfileSection, SessionsSection, type Session, type Sessions,
+} from './sections';
 
-type Session = { id: string; deviceLabel: string; createdAt: string; isCurrent: boolean };
-type Sessions = { data: Session[]; page: { nextCursor: string | null } };
+type Key = 'profile' | 'photos' | 'appearance' | 'password' | 'sessions';
+const nav: { key: Key; label: string; hint: string; icon: FC<{ className?: string }> }[] = [
+  { key: 'profile', label: 'Hồ sơ', hint: 'Tên, giới thiệu, thành phố', icon: User01 },
+  { key: 'photos', label: 'Ảnh', hint: 'Ảnh đại diện và ảnh bìa', icon: Image01 },
+  { key: 'appearance', label: 'Giao diện', hint: 'Sáng, tối hoặc theo thiết bị', icon: Sun },
+  { key: 'password', label: 'Mật khẩu', hint: 'Đổi mật khẩu đăng nhập', icon: Lock01 },
+  { key: 'sessions', label: 'Phiên đăng nhập', hint: 'Thiết bị đang đăng nhập', icon: Monitor01 },
+];
 
-export default function Settings() {
+/** `embedded` renders inside the header popup, whose title replaces the page heading. */
+export default function Settings({ embedded = false }: { embedded?: boolean }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sessions, setSessions] = useState<Sessions | null>(null);
+  const [active, setActive] = useState<Key>('profile');
+  // Phones show either the list or one section; from sm up both panes are always visible.
+  const [detail, setDetail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -37,6 +53,8 @@ export default function Settings() {
     } finally { setBusy(false); }
   }
 
+  function choose(key: Key) { setActive(key); setDetail(true); setStatus(''); setError(''); }
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
@@ -57,7 +75,7 @@ export default function Settings() {
     }, 'Đã cập nhật ảnh.');
   }
 
-  function remove(purpose: 'avatar' | 'cover') {
+  function detach(purpose: 'avatar' | 'cover') {
     void run(async () => {
       const result = await request<{ data: Profile }>('/me', 'PATCH', { [purpose + 'MediaId']: null });
       setProfile(result.data);
@@ -73,62 +91,72 @@ export default function Settings() {
     });
   }
 
-  return <main className="starter"><section className="starter-card">
-    <Link href="/">SocialConnect</Link><h1>Cài đặt tài khoản</h1>
-    {status && <p role="status">{status}</p>}
-    {error && <p role="alert">{error}</p>}
-    {!profile && !error && <p role="status">Đang tải…</p>}
-    {profile && <>
-      <ThemeControl />
-      <form className="identity-form" onSubmit={save}>
-        <h2>Hồ sơ</h2>
-        <label>Tên hiển thị<input name="displayName" defaultValue={profile.displayName} maxLength={80} required /></label>
-        <label>Giới thiệu<textarea name="bio" defaultValue={profile.bio} maxLength={500} /></label>
-        <label>Thành phố<input name="city" defaultValue={profile.city} maxLength={100} /></label>
-        <button type="submit" disabled={busy}>Lưu hồ sơ</button>
-      </form>
-      {(['avatar', 'cover'] as const).map((purpose) => {
-        const id = purpose === 'avatar' ? profile.avatarMediaId : profile.coverMediaId;
-        const name = purpose === 'avatar' ? 'Ảnh đại diện' : 'Ảnh bìa';
-        return <section key={purpose}>
-          <h2>{name}</h2>
-          {id && <><img className="profile-photo" src={'/api/v1/media/' + id} alt={name} />
-            <button type="button" disabled={busy} onClick={() => remove(purpose)}>Gỡ {name.toLowerCase()}</button></>}
-          <label className="identity-form">Chọn {name.toLowerCase()}
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => {
-              const file = e.target.files?.[0];
-              if (file) attach(purpose, file);
-              e.target.value = '';
-            }} />
-          </label>
-        </section>;
-      })}
-      <form className="identity-form" onSubmit={password}>
-        <h2>Đổi mật khẩu</h2>
-        <label>Mật khẩu hiện tại<input name="oldPassword" type="password" autoComplete="current-password" required /></label>
-        <label>Mật khẩu mới<input name="newPassword" type="password" autoComplete="new-password" minLength={12} required /></label>
-        <button type="submit" disabled={busy}>Đổi mật khẩu</button>
-      </form>
-      <section>
-        <h2>Phiên đăng nhập</h2>
-        <ul>{sessions?.data.map(session => <li key={session.id}>
-          {session.isCurrent ? 'Phiên hiện tại' : session.deviceLabel || 'Phiên đăng nhập'} · {new Date(session.createdAt).toLocaleString('vi-VN')}{' '}
-          <button type="button" disabled={busy} onClick={() => void run(async () => {
-            await request('/auth/sessions/' + session.id, 'DELETE');
-            if (session.isCurrent) window.location.replace('/login');
-            else setSessions(await request<Sessions>('/auth/sessions'));
-          }, 'Đã thu hồi phiên.')}>Thu hồi</button>
-        </li>)}</ul>
-        {sessions?.page.nextCursor && <button type="button" disabled={busy} onClick={() => void run(async () => {
-          const cursor = sessions.page.nextCursor;
-          if (!cursor) return;
-          const next = await request<Sessions>('/auth/sessions?cursor=' + encodeURIComponent(cursor));
-          setSessions({ data: [...sessions.data, ...next.data], page: next.page });
-        })}>Hiện thêm phiên</button>}
-        <button type="button" disabled={busy} onClick={() => void run(async () => {
-          await request('/auth/logout-all', 'POST'); window.location.replace('/login');
-        })}>Đăng xuất mọi phiên</button>
-      </section>
-    </>}
-  </section></main>;
+  function revoke(session: Session) {
+    void run(async () => {
+      await request('/auth/sessions/' + session.id, 'DELETE');
+      if (session.isCurrent) window.location.replace('/login');
+      else setSessions(await request<Sessions>('/auth/sessions'));
+    }, 'Đã thu hồi phiên.');
+  }
+
+  function more() {
+    void run(async () => {
+      const cursor = sessions?.page.nextCursor;
+      if (!sessions || !cursor) return;
+      const next = await request<Sessions>('/auth/sessions?cursor=' + encodeURIComponent(cursor));
+      setSessions({ data: [...sessions.data, ...next.data], page: next.page });
+    });
+  }
+
+  function logoutAll() {
+    void run(async () => { await request('/auth/logout-all', 'POST'); window.location.replace('/login'); });
+  }
+
+  const current = nav.find(item => item.key === active) ?? nav[0];
+  const body = !profile ? null : {
+    profile: <ProfileSection profile={profile} busy={busy} onSave={save} />,
+    photos: <PhotosSection profile={profile} busy={busy} onPick={attach} onRemove={detach} />,
+    appearance: <AppearanceSection />,
+    password: <PasswordSection busy={busy} onSubmit={password} />,
+    sessions: <SessionsSection sessions={sessions} busy={busy} onRevoke={revoke} onMore={more} onLogoutAll={logoutAll} />,
+  }[active];
+
+  const layout = <div className={cx('flex min-h-0 w-full flex-1', embedded ? 'h-full' : 'h-[40rem] max-h-[calc(100dvh-10rem)] overflow-hidden rounded-2xl bg-primary ring-1 ring-secondary')}>
+    <nav aria-label="Mục cài đặt" className={cx('flex w-full shrink-0 flex-col gap-1 overflow-y-auto bg-secondary p-3 sm:w-64 sm:border-r sm:border-secondary', detail && 'max-sm:hidden')}>
+      {profile && <div className="mb-2 flex items-center gap-3 px-2 py-3">
+        <Avatar size="lg" src={profile.avatarMediaId ? '/api/v1/media/' + profile.avatarMediaId : null} initials={initials(profile.displayName)} alt="" />
+        <span className="flex min-w-0 flex-col"><strong className="truncate text-md font-semibold text-primary">{profile.displayName}</strong><span className="truncate text-sm text-tertiary">@{profile.username}</span></span>
+      </div>}
+      {nav.map(item => <button key={item.key} type="button" aria-current={item.key === active ? 'page' : undefined} onClick={() => choose(item.key)}
+        className={cx('flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left outline-focus-ring transition focus-visible:outline-2 motion-reduce:transition-none',
+          item.key === active ? 'sm:bg-brand-primary sm:text-fg-brand-primary' : 'hover:bg-tertiary')}>
+        <item.icon aria-hidden="true" className={cx('size-5 shrink-0', item.key === active ? 'text-fg-brand-primary max-sm:text-fg-secondary' : 'text-fg-quaternary')} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={cx('text-sm font-semibold', item.key === active ? 'text-brand-secondary max-sm:text-primary' : 'text-primary')}>{item.label}</span>
+          <span className="truncate text-xs text-tertiary sm:hidden">{item.hint}</span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-5 text-fg-quaternary sm:hidden" />
+      </button>)}
+    </nav>
+    <section aria-labelledby="settings-title" className={cx('relative min-w-0 flex-1 flex-col overflow-y-auto p-5 sm:p-7', detail ? 'flex' : 'max-sm:hidden sm:flex')}>
+      <div className="mb-5 flex flex-col gap-1">
+        <button type="button" onClick={() => setDetail(false)} className="-ml-2 mb-1 flex min-h-11 w-fit cursor-pointer items-center gap-1 rounded-lg px-2 text-sm font-semibold text-secondary outline-focus-ring hover:bg-secondary focus-visible:outline-2 sm:hidden">
+          <ChevronLeft aria-hidden="true" className="size-5" />Cài đặt
+        </button>
+        <h2 id="settings-title" className="text-xl font-semibold text-primary">{current.label}</h2>
+        <p className="text-sm text-tertiary">{current.hint}</p>
+      </div>
+      <div aria-live="polite">
+        {status && <p role="status" className="mb-5 rounded-lg bg-success-primary px-3.5 py-3 text-sm font-medium text-success-primary ring-1 ring-success_subtle ring-inset">{status}</p>}
+        {error && <p role="alert" className="mb-5 rounded-lg bg-error-primary px-3.5 py-3 text-sm font-medium text-error-primary ring-1 ring-error_subtle ring-inset">{error}</p>}
+      </div>
+      {!profile && !error && <div role="status" className="py-10"><LoadingIndicator size="md" label="Đang tải…" /></div>}
+      <div className="flex max-w-xl flex-1 flex-col">{body}</div>
+    </section>
+  </div>;
+
+  return embedded ? layout : <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-8 lg:py-10">
+    <h1 className="text-display-xs font-semibold text-primary">Cài đặt tài khoản</h1>
+    {layout}
+  </div>;
 }

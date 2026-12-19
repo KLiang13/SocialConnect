@@ -13,14 +13,27 @@
     "node": ">=22.16.0"
   },
   "dependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@untitledui/file-icons": "0.0.9",
+    "@untitledui/icons": "0.0.23",
+    "motion": "13.4.4",
     "next": "16.5.1",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-aria": "3.52.1",
+    "react-aria-components": "1.21.1",
+    "react-dom": "19.2.3",
+    "react-stately": "3.50.0",
+    "tailwind-merge": "3.7.0",
+    "tailwindcss": "4.3.3",
+    "tailwindcss-animate": "1.0.7",
+    "tailwindcss-react-aria-components": "2.2.0",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@types/node": "22.15.30",
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
+    "@types/three": "0.187.0",
     "openapi-typescript": "7.10.1",
     "playwright": "1.62.1",
     "typescript": "5.9.3"

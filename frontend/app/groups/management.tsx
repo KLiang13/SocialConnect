@@ -1,6 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button } from '@/components/base/buttons/button';
+import { Input } from '@/components/base/input/input';
+import { NativeSelect } from '@/components/base/select/select-native';
+import { TextArea } from '@/components/base/textarea/textarea';
 import { request } from '../identity/api';
 import PostCard, { type Post } from '../posts/card';
 
@@ -62,50 +66,50 @@ export default function GroupManagement({ group, refresh, tab, onTabChange }: {
     void mutate('', 'PATCH', { name: String(fields.get('name') ?? '').trim(), description: String(fields.get('description') ?? '') });
   }
 
-  return <section aria-label="Quản trị nhóm">
-    <h2>Quản trị nhóm</h2>
-    {error && <p role="alert">{error}</p>}
-    {group.permissions.canEdit && <details><summary>Chỉnh sửa nhóm</summary>
-      <form className="identity-form" onSubmit={edit}>
-        <label>Tên nhóm<input name="name" required minLength={3} maxLength={100} defaultValue={group.name} /></label>
-        <label>Mô tả nhóm<textarea name="description" maxLength={2000} defaultValue={group.description} /></label>
-        <button disabled={busy}>Lưu thay đổi nhóm</button>
+  const panel = 'rounded-xl bg-primary p-5 shadow-xs ring-1 ring-secondary flex flex-col gap-4';
+  return <section aria-label="Quản trị nhóm" className={panel}>
+    <h2 className="text-lg font-semibold text-primary">Quản trị nhóm</h2>
+    {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
+    {group.permissions.canEdit && <details className="rounded-lg bg-secondary p-4"><summary className="cursor-pointer text-md font-semibold text-primary">Chỉnh sửa nhóm</summary>
+      <form className="mt-4 flex flex-col gap-4" onSubmit={edit}>
+        <Input label="Tên nhóm" name="name" isRequired hideRequiredIndicator minLength={3} maxLength={100} defaultValue={group.name} />
+        <TextArea label="Mô tả nhóm" name="description" maxLength={2000} defaultValue={group.description} />
+        <Button type="submit" className="self-start" isDisabled={busy}>Lưu thay đổi nhóm</Button>
       </form>
     </details>}
     {group.permissions.canArchive && (archive
-      ? <p>Lưu trữ nhóm này? <button disabled={busy} onClick={() => void mutate('', 'DELETE')}>Xác nhận lưu trữ</button>
-        <button onClick={() => confirmArchive(false)}>Hủy</button></p>
-      : <button onClick={() => confirmArchive(true)}>Lưu trữ nhóm</button>)}
-    <div className="edge-controls">{tabs.map(item => <button key={item.id} type="button" disabled={busy}
-      aria-pressed={tab === item.id} onClick={() => { if (tab === item.id) void load(item.id); else onTabChange(item.id); }}>{item.label}</button>)}</div>
-    {tab && !page && !error && <p role="status">Đang tải…</p>}
-    {page?.data.length === 0 && <p>Không có mục nào.</p>}
-    <ul className="edge-list">{page?.data.map(item => {
+      ? <p className="flex flex-wrap items-center gap-2 text-md text-secondary">Lưu trữ nhóm này? <Button size="sm" color="primary-destructive" isDisabled={busy} onPress={() => void mutate('', 'DELETE')}>Xác nhận lưu trữ</Button>
+        <Button size="sm" color="secondary" onPress={() => confirmArchive(false)}>Hủy</Button></p>
+      : <Button size="sm" color="secondary-destructive" className="self-start" onPress={() => confirmArchive(true)}>Lưu trữ nhóm</Button>)}
+    <div className="flex flex-wrap gap-2">{tabs.map(item => <Button key={item.id} size="sm" color={tab === item.id ? 'primary' : 'secondary'} isDisabled={busy}
+      aria-pressed={tab === item.id} onPress={() => { if (tab === item.id) void load(item.id); else onTabChange(item.id); }}>{item.label}</Button>)}</div>
+    {tab && !page && !error && <p role="status" className="text-sm text-tertiary">Đang tải…</p>}
+    {page?.data.length === 0 && <p className="text-sm text-tertiary">Không có mục nào.</p>}
+    <ul className="flex flex-col gap-3">{page?.data.map(item => {
       if ('user' in item) {
         const id = encodeURIComponent(item.user.id);
         const flags = item.permissions;
-        return <li key={id}><strong>{item.user.displayName}</strong><div className="edge-controls">
+        return <li key={id} className="flex flex-wrap items-center gap-3 rounded-lg bg-secondary p-3"><strong className="min-w-0 flex-1 text-md font-semibold text-primary">{item.user.displayName}</strong><div className="flex flex-wrap items-center gap-2">
           {flags.canApprove && <>
-            <button disabled={busy} onClick={() => void mutate('/requests/' + id, 'PUT')}>Duyệt</button>
-            <button disabled={busy} onClick={() => void mutate('/requests/' + id, 'DELETE')}>Từ chối</button>
+            <Button size="sm" isDisabled={busy} onPress={() => void mutate('/requests/' + id, 'PUT')}>Duyệt</Button>
+            <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void mutate('/requests/' + id, 'DELETE')}>Từ chối</Button>
           </>}
-          {flags.canChangeRole && <label>Vai trò của {item.user.displayName}<select value={item.role} disabled={busy}
-            onChange={event => void mutate('/members/' + id, 'PATCH', { role: event.target.value })}>
-            <option value="member">Thành viên</option><option value="moderator">Điều hành viên</option><option value="admin">Quản trị viên</option>
-          </select></label>}
-          {flags.canRemove && <button disabled={busy} onClick={() => void mutate('/members/' + id, 'DELETE')}>Xóa khỏi nhóm</button>}
-          {flags.canBan && <button disabled={busy} onClick={() => void mutate('/bans/' + id, 'PUT')}>Cấm tham gia</button>}
-          {flags.canUnban && <button disabled={busy} onClick={() => void mutate('/bans/' + id, 'DELETE')}>Bỏ cấm</button>}
+          {flags.canChangeRole && <NativeSelect label={'Vai trò của ' + item.user.displayName} size="sm" className="w-48" value={item.role} disabled={busy}
+            onChange={event => void mutate('/members/' + id, 'PATCH', { role: event.target.value })}
+            options={[{ label: 'Thành viên', value: 'member' }, { label: 'Điều hành viên', value: 'moderator' }, { label: 'Quản trị viên', value: 'admin' }]} />}
+          {flags.canRemove && <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void mutate('/members/' + id, 'DELETE')}>Xóa khỏi nhóm</Button>}
+          {flags.canBan && <Button size="sm" color="secondary-destructive" isDisabled={busy} onPress={() => void mutate('/bans/' + id, 'PUT')}>Cấm tham gia</Button>}
+          {flags.canUnban && <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void mutate('/bans/' + id, 'DELETE')}>Bỏ cấm</Button>}
         </div></li>;
       }
       const path = '/posts/' + encodeURIComponent(item.id) + '/hide';
-      return <li key={item.id}><PostCard post={item} />
-        <button disabled={busy} onClick={() => void mutate(path, item.groupHidden ? 'DELETE' : 'PUT')}>
-          {item.groupHidden ? 'Khôi phục bài viết' : 'Ẩn bài viết'}</button>
+      return <li key={item.id} className="flex flex-col items-start gap-2"><PostCard post={item} />
+        <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void mutate(path, item.groupHidden ? 'DELETE' : 'PUT')}>
+          {item.groupHidden ? 'Khôi phục bài viết' : 'Ẩn bài viết'}</Button>
         <ModerationComments listPath={'/posts/' + encodeURIComponent(item.id) + '/comments'} base={base} />
       </li>;
     })}</ul>
-    {tab && page?.page.nextCursor && <button disabled={busy} onClick={() => void load(tab, page.page.nextCursor ?? undefined)}>Xem thêm mục</button>}
+    {tab && page?.page.nextCursor && <Button color="secondary" isDisabled={busy} onPress={() => void load(tab, page.page.nextCursor ?? undefined)}>Xem thêm mục</Button>}
   </section>;
 }
 
@@ -131,25 +135,25 @@ function ModerationComments({ listPath, base }: { listPath: string; base: string
     finally { setBusy(false); }
   }
 
-  return <>
-    <button type="button" aria-expanded={open} disabled={busy} onClick={() => {
+  return <div className="flex w-full flex-col items-start gap-2">
+    <Button size="sm" color="tertiary" aria-expanded={open} isDisabled={busy} onPress={() => {
       if (open) setOpen(false);
       else { setOpen(true); void run(() => load()); }
-    }}>{isRoot ? 'Bình luận cần kiểm duyệt' : 'Phản hồi cần kiểm duyệt'}</button>
-    {open && <>
-      {error && <p role="alert">{error}</p>}
-      {busy && <p role="status">Đang tải bình luận…</p>}
-      {comments?.length === 0 && <p>Không có bình luận.</p>}
-      <ul className="edge-list">{comments?.map(comment => <li key={comment.id}>
-        <strong>{comment.author.displayName}</strong><p>{comment.body}</p>
-        <button disabled={busy} onClick={() => void run(async () => {
+    }}>{isRoot ? 'Bình luận cần kiểm duyệt' : 'Phản hồi cần kiểm duyệt'}</Button>
+    {open && <div className="flex w-full flex-col gap-2 pl-4">
+      {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
+      {busy && <p role="status" className="text-sm text-tertiary">Đang tải bình luận…</p>}
+      {comments?.length === 0 && <p className="text-sm text-tertiary">Không có bình luận.</p>}
+      <ul className="flex flex-col gap-2">{comments?.map(comment => <li key={comment.id} className="flex flex-col items-start gap-2 rounded-lg bg-secondary p-3">
+        <strong className="text-sm font-semibold text-primary">{comment.author.displayName}</strong><p className="text-md text-secondary">{comment.body}</p>
+        <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void run(async () => {
           await request(base + '/comments/' + encodeURIComponent(comment.id) + '/hide', comment.groupHidden ? 'DELETE' : 'PUT');
           await load();
-        })}>{comment.groupHidden ? 'Khôi phục bình luận' : 'Ẩn bình luận'}</button>
+        })}>{comment.groupHidden ? 'Khôi phục bình luận' : 'Ẩn bình luận'}</Button>
         {isRoot && comment.replyCount > 0 && <ModerationComments base={base}
           listPath={'/comments/' + encodeURIComponent(comment.id) + '/replies'} />}
       </li>)}</ul>
-      {cursor && <button disabled={busy} onClick={() => void run(() => load(cursor))}>Xem thêm bình luận</button>}
-    </>}
-  </>;
+      {cursor && <Button size="sm" color="secondary" isDisabled={busy} onPress={() => void run(() => load(cursor))}>Xem thêm bình luận</Button>}
+    </div>}
+  </div>;
 }
