@@ -17,7 +17,7 @@ export type ProfileFull = Profile & { createdAt?: string; friendCount?: number; 
 export const panel = 'flex flex-col gap-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary';
 export const mediaUrl = (id: string | null | undefined) => id ? '/api/v1/media/' + id : undefined;
 const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
-export const formatCount = (n = 0) => compact.format(n);
+export const formatCount = (n: number) => compact.format(n);
 
 /** Tải danh sách phân trang theo cursor; đổi `path` thì làm lại từ đầu và bỏ kết quả của lượt tải cũ. */
 function usePaged<T>(path: string, limit: number) {

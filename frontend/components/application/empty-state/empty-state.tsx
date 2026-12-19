@@ -21,7 +21,7 @@ interface RootProps extends ComponentPropsWithRef<"div">, RootContextProps {}
 const Root = ({ size = "lg", ...props }: RootProps) => {
     return (
         <RootContext.Provider value={{ size }}>
-            <div {...props} className={cx("mx-auto flex w-full max-w-lg flex-col items-center justify-center", props.className)} />
+            <div {...props} className={cx("mx-auto flex w-full max-w-lg flex-col items-center justify-center overflow-clip", props.className)} />
         </RootContext.Provider>
     );
 };
@@ -101,14 +101,14 @@ const Footer = (props: ComponentPropsWithRef<"div">) => {
     return <footer {...props} className={cx("z-10 flex gap-3", props.className)} />;
 };
 
-const Title = (props: ComponentPropsWithRef<"h1">) => {
+const Title = (props: ComponentPropsWithRef<"h2">) => {
     const { size } = useContext(RootContext);
 
     return (
-        <h1
+        <h2
             {...props}
             className={cx(
-                "text-md font-semibold text-primary",
+                "text-center text-md font-semibold text-primary",
                 size === "md" && "text-lg font-semibold",
                 size === "lg" && "text-xl font-semibold",
                 props.className,

@@ -68,6 +68,8 @@ cd ..
 | `make fault-concurrency` | Concurrent post replay and duplicate report handling |
 | `make fault-policy-race` | Block and message ordering with PostgreSQL synchronization |
 
+Before `make e2e` or `python tools/browser_suite.py --only accessibility`, install the browser audit tool with `npm install --prefix artifacts/verification/a11y-tools --ignore-scripts --save-exact axe-core@4.10.3`. Repeat this after clearing verification artifacts.
+
 Run a focused browser test with `python tools/browser_suite.py --only pages`, or a focused HTTP test with `python tools/browser_suite.py --suite http --only communities`. The runner logs results under `artifacts/verification/`.
 
 The [acceptance specification](docs/08-ACCEPTANCE.md) defines the release criteria. `make verify` runs the configured checks and reports unresolved coverage. Run `python tools/clean_room.py --ref HEAD` to verify a committed snapshot in a fresh Compose project. Use `python tools/check_release.py` to check release evidence.

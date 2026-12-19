@@ -41,6 +41,11 @@ export default function ProfileView({ username }: { username: string }) {
     finally { setBusy(false); }
   }
   const relationship = profile?.relationship;
+  const stats = [
+    [profile?.friendCount, 'bạn bè'],
+    [profile?.followerCount, 'người theo dõi'],
+    [profile?.followingCount, 'đang theo dõi'],
+  ] as const;
   async function openChat(peerId: string) {
     setBusy(true); setError('');
     try {
@@ -66,9 +71,11 @@ export default function ProfileView({ username }: { username: string }) {
             <div className="min-w-0">
               <h1 className="text-display-xs font-semibold text-balance text-primary sm:text-display-sm">{profile.displayName}</h1>
               <p className="text-md text-tertiary">@{profile.username}</p>
-              <p className="mt-1 text-sm text-secondary">
-                <span className="font-semibold text-primary">{formatCount(profile.friendCount)}</span> bạn bè · <span className="font-semibold text-primary">{formatCount(profile.followerCount)}</span> người theo dõi · <span className="font-semibold text-primary">{formatCount(profile.followingCount)}</span> đang theo dõi
-              </p>
+              {stats.some(([count]) => count != null) && <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-secondary">
+                {stats.map(([count, label]) => count != null && <li key={label}>
+                  <span className="font-semibold text-primary">{formatCount(count)}</span> {label}
+                </li>)}
+              </ul>}
             </div>
             {relationship && <div className="flex flex-wrap items-center gap-2">
               {isSelf && <Button href="/settings" color="secondary">Chỉnh sửa hồ sơ</Button>}

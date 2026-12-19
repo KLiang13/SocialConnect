@@ -246,12 +246,14 @@ export default function Messenger({ id, embedded = false, onOpen }: { id?: strin
     {(!embedded || id) && <header className="flex items-center gap-3">
       {id && (embedded
         ? <Button size="sm" color="secondary" iconLeading={ArrowLeft} className="lg:hidden" onPress={() => onOpen?.()}>Về danh sách tin nhắn</Button>
-        : <Button href="/messages" size="sm" color="secondary" iconLeading={ArrowLeft}>Về danh sách tin nhắn</Button>)}
+        : <Button href="/messages" size="sm" color="secondary" iconLeading={ArrowLeft} aria-label="Về danh sách tin nhắn">
+            <span className="sm:hidden">Quay lại</span><span className="hidden sm:inline">Về danh sách tin nhắn</span>
+          </Button>)}
       {!embedded && <h1 className="text-display-xs font-semibold text-primary">Tin nhắn</h1>}
     </header>}
     {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
     {!inbox && !error && <div role="status" className="py-10"><LoadingIndicator size="md" label="Đang tải…" /></div>}
-    <div className={cx('grid gap-4', embedded ? 'min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]' : 'min-h-[32rem] lg:grid-cols-[22rem_1fr]')}>
+    <div className={cx('grid grid-cols-1 gap-4', embedded ? 'min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]' : 'min-h-[32rem] lg:grid-cols-[22rem_minmax(0,1fr)]')}>
     <div className={cx('flex flex-col gap-3 rounded-xl bg-primary p-4 shadow-xs ring-1 ring-secondary', embedded && 'min-h-0 overflow-y-auto', id && 'max-lg:hidden')}>
     {me && !id && <Button type="button" color="secondary" iconLeading={Edit03} aria-expanded={pickerOpen} isDisabled={pickerBusy}
       onPress={() => {
@@ -275,7 +277,9 @@ export default function Messenger({ id, embedded = false, onOpen }: { id?: strin
         onClick={embedded ? event => { event.preventDefault(); onOpen?.(item.id); } : undefined}>
         <Avatar size="md" initials={initials(title(item, me))} />
         <span className="min-w-0 flex-1 truncate text-md font-medium text-primary">{title(item, me)}</span>
-        {item.unreadCount ? <Badge type="pill-color" color="brand" size="sm">{' (' + item.unreadCount + ' chưa đọc)'}</Badge> : null}
+        {item.unreadCount ? <Badge type="pill-color" color="brand" size="sm">
+          <span>{item.unreadCount}<span className="max-sm:sr-only"> chưa đọc</span></span>
+        </Badge> : null}
       </Link>
     </li>)}</ul>
     {inbox?.page.nextCursor && <Button size="sm" color="secondary" isDisabled={paging} onPress={() => void moreConversations()}>Xem thêm cuộc trò chuyện</Button>}
@@ -295,7 +299,7 @@ export default function Messenger({ id, embedded = false, onOpen }: { id?: strin
       {history?.page.nextCursor && <Button size="sm" color="secondary" className="self-center" isDisabled={paging} onPress={() => void older()}>Tải tin nhắn cũ</Button>}
       {history?.data.length === 0 && <p className="text-sm text-tertiary">Chưa có tin nhắn.</p>}
       <ol ref={bubbles} className="flex min-h-40 flex-1 flex-col gap-3 overflow-y-auto py-2">{history?.data.slice().reverse().map(message => <li key={message.id} className={cx('flex max-w-[85%] flex-col gap-1', message.sender.id === me ? 'items-end self-end' : 'items-start self-start')}>
-        <div className={cx('flex flex-col gap-1 rounded-2xl p-3', message.sender.id === me ? 'bg-brand-solid text-white' : 'bg-secondary text-primary')}>
+        <div className={cx('flex max-w-full flex-col gap-1 rounded-2xl p-3 [overflow-wrap:anywhere]', message.sender.id === me ? 'bg-brand-solid text-white' : 'bg-secondary text-primary')}>
         <strong className="text-sm font-semibold">{message.sender.displayName}</strong>
         <time dateTime={message.createdAt} className={cx('text-xs', message.sender.id === me ? 'text-white/80' : 'text-tertiary')}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time>
         {message.replyTo && <blockquote className="border-l-2 border-current/40 pl-2 text-sm opacity-80">{message.replyTo.bodyExcerpt}</blockquote>}
@@ -315,11 +319,18 @@ export default function Messenger({ id, embedded = false, onOpen }: { id?: strin
         <TextArea label="Nội dung tin nhắn" id="message-body" value={body} maxLength={4000} isDisabled={busy} rows={2}
           onChange={value => { setBody(value); announceTyping(Boolean(value.trim())); }}
           onBlur={() => announceTyping(false)} />
-        <label htmlFor="message-media" className="flex flex-col gap-1.5 text-sm font-medium text-secondary">Ảnh hoặc video
-          <input ref={fileInput} id="message-media" type="file" disabled={busy} accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-            onChange={event => setFile(event.target.files?.[0] ?? null)} className="rounded-lg bg-primary text-sm text-tertiary ring-1 ring-primary file:mr-3 file:cursor-pointer file:border-0 file:bg-secondary file:px-3.5 file:py-2.5 file:text-sm file:font-semibold file:text-secondary" />
-        </label>
-        <Button type="submit" className="self-end" iconLeading={Send01} isDisabled={busy || (!body.trim() && !file)}>{busy ? 'Đang gửi…' : 'Gửi'}</Button>
+        <input ref={fileInput} type="file" hidden aria-label="Ảnh hoặc video" disabled={busy} accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+          onChange={event => { setFile(event.target.files?.[0] ?? null); event.target.value = ''; }} />
+        {file && <div className="flex items-center gap-2 rounded-lg bg-secondary p-2">
+          <span role="status" className="min-w-0 flex-1 truncate text-sm text-secondary" title={file.name}>{file.name}</span>
+          <Button type="button" size="sm" color="link-gray" isDisabled={busy} onPress={() => setFile(null)}>Bỏ tệp</Button>
+        </div>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button type="button" color="secondary" size="sm" isDisabled={busy} onPress={() => fileInput.current?.click()}>
+            {file ? 'Đổi tệp' : 'Ảnh hoặc video'}
+          </Button>
+          <Button type="submit" iconLeading={Send01} isDisabled={busy || (!body.trim() && !file)}>{busy ? 'Đang gửi…' : 'Gửi'}</Button>
+        </div>
       </form> : <p className="text-sm text-tertiary">Bạn hiện không có quyền gửi tin nhắn trong cuộc trò chuyện này.</p>}
     </section>}
     </div>

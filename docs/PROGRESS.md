@@ -228,3 +228,18 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 - Earlier auth runs stalled reading the successful response across navigation. Fixed response observation and verified on fresh Chrome (`browser-00be6c217c`). Seed counts and demo smoke passed (`browser-f19d278525/demo-seed.log`), as did settings with two sessions (`browser-e3763dfc3b/settings.log`). Expanded social, community, profile-media and chat checks exited 0 (`browser-e1ef7fe878`, `browser-5c57aacbac`, `http-2929b96239`, `http-43c07e0c76`).
 - Expanded outage test timed out on stopped MinIO (`fault-90ac7c3a42`). Bounded storage connection, response header and retry settings. Dependencies and media GC passed (`fault-56ede6da8e`), as did focused profile and report contract checks (`contract-021dcba338`). Spec, TypeScript, Docker Go vet and unit tests exited 0. Full strict contract preceded this transport change.
 - `python tools/check_release.py` exit 1. Local ledgers record 105/105 routes, 15/44 UI, AC01–04 and 18/28 risks. See `artifacts/verification/REPORT.md` and `release-check.log`. Next test R08–R10 with delayed reads, account switch and missed revocation. R11–12, R22–24, R27–28, remaining UI/AC, full gates, benchmarks, committed clean-room rerun and independent review remain open.
+
+## P9 responsive fixes on b0cb060
+
+- Fixed empty-state overflow and duplicate headings, mobile search access, group navigation and excess empty story space. Chrome with PLAYWRIGHT_BROWSER_CHANNEL=chrome and python -X utf8 tools/browser_suite.py --only responsive exited 0 on disposable Compose (artifacts/verification/browser-53ee9338d6). Build and TypeScript passed. Verified five empty views at 320, 390, 640, 768 and 1366px, keyboard access to search, story form toggle and group tabs. Screenshots in responsive-screenshots.
+- R24 remains open for populated states, dark mode, axe, zoom and complete action coverage.
+
+## P9 populated mobile and dark mode on b0cb060
+
+- Chrome --only populated reproduced long URL overflow (browser-f6e0d90fae), then isolated the remaining 328px inbox at 320px (browser-bf07e18c85). Fixed wrapping, absent profile counts, chat columns, unread indicator and attachment controls.
+- PASS PLAYWRIGHT_BROWSER_CHANNEL=chrome python -X utf8 tools/browser_suite.py --only populated (browser-c6a9b59072, disposable demo seed). Five views at 320/390/768/1366px, light and dark. File chooser and removal checked at 320px without sending. See populated-screenshots. R24 remains open for keyboard, axe, zoom and wider action coverage.
+
+## P9 keyboard and contrast on b0cb060
+
+- Chrome --only accessibility (PLAYWRIGHT_BROWSER_CHANNEL=chrome, disposable demo seed) initially found 11 light-mode contrast failures on home and 3 on groups (browser-06f270f4f6). Adjusted low-emphasis text, bounded account menu height and closed the mobile drawer on navigation. PASS browser-819533711a, exit 0. Axe 4.10.3 WCAG 2.0/2.1 A/AA scans showed no violations on login, home, groups and dark home in the sampled states. See README for test dependency.
+- Enter/Tab/Escape and focus return passed on four header dialogs. 640x360 CSS viewport models 1280x720 at 200% zoom. Native browser zoom, remaining views, manual checks and complete action inventory remain open for R24.

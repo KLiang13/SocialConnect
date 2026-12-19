@@ -29,7 +29,7 @@ const FEED_TARGET = 10;
 const FEED_MAX_PAGES = 5;
 
 const navItems: { id: Exclude<View, 'create'>; label: string; icon: typeof Home02 }[] = [
-  { id: 'feed', label: 'Bảng feed của bạn', icon: Home02 },
+  { id: 'feed', label: 'Bảng tin', icon: Home02 },
   { id: 'discover', label: 'Khám phá', icon: Compass03 },
   { id: 'mine', label: 'Nhóm của bạn', icon: Users03 },
 ];
@@ -126,9 +126,9 @@ export default function GroupsHome() {
   const sidebar = <aside aria-label="Nhóm" className="flex flex-col gap-4 bg-primary px-4 py-4 lg:fixed lg:top-16 lg:bottom-0 lg:left-72 lg:w-80 lg:overflow-y-auto lg:border-r lg:border-secondary">
     <h1 className="text-display-xs font-semibold text-primary">Nhóm</h1>
     <Input aria-label="Tìm kiếm nhóm" placeholder="Tìm kiếm nhóm" icon={SearchLg} value={query} onChange={setQuery} />
-    <nav aria-label="Mục nhóm" className="flex gap-1 overflow-x-auto lg:flex-col">
+    <nav aria-label="Mục nhóm" className="grid grid-cols-3 gap-1 lg:grid-cols-1">
       {navItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => setView(id)}
-        className={cx('flex shrink-0 cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-md font-semibold outline-focus-ring transition focus-visible:outline-2',
+        className={cx('flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-lg px-1 py-2 text-center text-sm font-semibold outline-focus-ring transition focus-visible:outline-2 lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 lg:text-left lg:text-md',
           view === id ? 'bg-brand-primary text-brand-secondary' : 'text-secondary hover:bg-primary_hover')}>
         <span className={cx('flex size-9 items-center justify-center rounded-full', view === id ? 'bg-brand-solid text-white' : 'bg-secondary text-fg-quaternary')}><Icon aria-hidden="true" className="size-5" /></span>
         {label}

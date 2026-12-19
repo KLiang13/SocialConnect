@@ -82,7 +82,12 @@ export default function StoryTray() {
   return <section aria-label="Tin" className="flex flex-col gap-3 rounded-xl bg-primary p-3 shadow-xs ring-1 ring-secondary">
     {error && <p role="alert" className="text-sm text-error-primary">{error}</p>}
     {!page && !error && <p role="status" className="text-sm text-tertiary">Đang tải tin…</p>}
-    <div className="relative">
+    {page?.data.length === 0 ? <div className="flex flex-wrap items-center gap-3">
+      <Button size="sm" color="secondary" iconLeading={open ? XClose : Plus} aria-expanded={open} isDisabled={busy} onPress={toggle}>
+        {open ? 'Đóng' : 'Tạo tin'}
+      </Button>
+      <p className="text-sm text-tertiary">Chưa có tin đang hoạt động.</p>
+    </div> : <div className="relative">
       <ul ref={list} className="flex snap-x gap-2 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <li className="shrink-0 snap-start">
           <button type="button" aria-expanded={open} disabled={busy} onClick={toggle}
@@ -114,7 +119,7 @@ export default function StoryTray() {
       {page && page.data.length > 3 && <button type="button" aria-label="Xem tin tiếp theo" onClick={() => list.current?.scrollBy({ left: 240 })}
         className="absolute top-1/2 right-1 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary shadow-lg ring-1 ring-secondary outline-focus-ring hover:bg-secondary focus-visible:outline-2 md:flex">
         <ChevronRight className="size-5" /></button>}
-    </div>
+    </div>}
     {open && <form onSubmit={create} className="flex flex-col gap-4 rounded-lg bg-secondary p-4">
       <TextArea label="Nội dung tin" value={body} maxLength={500} isDisabled={busy} onChange={setBody} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-secondary">Ảnh hoặc video cho tin
@@ -126,7 +131,6 @@ export default function StoryTray() {
         options={[{ label: 'Bạn bè', value: 'friends' }, { label: 'Công khai', value: 'public' }, { label: 'Chỉ mình tôi', value: 'only_me' }]} />
       <Button type="submit" isDisabled={busy || (!body.trim() && !file)} isLoading={busy} showTextWhileLoading>{busy ? 'Đang đăng…' : 'Đăng tin'}</Button>
     </form>}
-    {page?.data.length === 0 && <p className="text-sm text-tertiary">Chưa có tin đang hoạt động.</p>}
     {page?.page.nextCursor && <Button size="sm" color="secondary" onPress={() => void reload(false, page.page.nextCursor ?? undefined)}>Xem thêm tin</Button>}
   </section>;
 }

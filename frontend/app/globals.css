@@ -112,6 +112,10 @@ body { background: var(--color-bg-primary); color: var(--color-text-primary); mi
 }
 
 /* Light: a faintly tinted canvas so white cards read as raised surfaces. */
+:root:not(.dark-mode) {
+    --color-text-quaternary: #62627c;
+}
+
 :root {
     --color-bg-secondary: #f1f1f8;
     --color-bg-tertiary: #e8e8f2;
@@ -143,6 +147,9 @@ h1, h2 {
     text-wrap: balance;
 }
 h1 { font-weight: 700; }
+
+/* Let long URLs and names wrap inside narrow feed cards and profile grids. */
+:where(p, h1, h2, h3, h4) { overflow-wrap: anywhere; }
 
 body {
     background:

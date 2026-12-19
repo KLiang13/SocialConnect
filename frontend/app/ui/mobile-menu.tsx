@@ -30,7 +30,12 @@ export function MobileMenu({ children }: { children: ReactNode }) {
           isEntering && 'animate-in duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] slide-in-from-left motion-reduce:animate-none',
           isExiting && 'animate-out duration-150 ease-in slide-out-to-left motion-reduce:animate-none',
         )}>
-          <AriaDialog aria-label="Điều hướng" className="h-full outline-hidden">{children}</AriaDialog>
+          <AriaDialog aria-label="Điều hướng" className="h-full outline-hidden">
+            <div className="h-full" onClickCapture={event => {
+              if (event.target instanceof Element && event.target.closest('a[href]') &&
+                  !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) state.close();
+            }}>{children}</div>
+          </AriaDialog>
         </AriaModal>
       </>}
     </AriaModalOverlay>

@@ -22,6 +22,9 @@ from runtime_contract import contract, observe
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "accessibility": "accessibility_browser_e2e.cjs",
+    "populated": "populated_browser_e2e.cjs",
+    "responsive": "responsive_browser_e2e.cjs",
     "identity-social": "identity_social_browser_e2e.cjs",
     "group-chat": "group_chat_browser_e2e.cjs",
     "stories": "stories_browser_e2e.cjs",
@@ -118,8 +121,8 @@ def scenario(name, project, build_project, output, suite):
         test = ["node", str(ROOT / "tools" / CASES[name]), origin]
         if name == "reports":
             test.append(project)
-        elif name == "theme":
-            test.append(str(output / "theme-screenshots"))
+        elif name in ("theme", "responsive", "populated"):
+            test.append(str(output / f"{name}-screenshots"))
         test.append("--disposable")
     elif name == "ws-latency":
         test = ["node", str(ROOT / "tools/ws_benchmark.cjs"), origin, "--disposable"]
@@ -216,6 +219,8 @@ def scenario(name, project, build_project, output, suite):
 
                 verify_benchmark(origin, stack, log)
             else:
+                if suite == "browser" and name in ("populated", "accessibility"):
+                    run([sys.executable, "tools/seed_demo.py", "--local", "--project", project], env=env, log=log)
                 run(test, env=env, log=log)
         except (Exception, SystemExit):
             run(compose + ["logs", "--no-color", "--tail", "30"], env=env, log=log, stdin=override, check=False)

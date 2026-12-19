@@ -119,15 +119,18 @@ export default function Shell({ children }: { children: ReactNode }) {
   </aside>;
 
   return <div className="min-h-dvh bg-secondary">
-    <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-secondary bg-primary px-3 sm:px-5">
+    <header className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between gap-1 border-b border-secondary bg-primary px-2 sm:gap-2 sm:px-5">
       <div className="flex items-center gap-1">
         <MobileMenu>{sidebar}</MobileMenu>
-        <Link href="/" aria-label="SocialConnect, về trang chủ" className="rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2"><SocialConnectMark className="sm:hidden" /><SocialConnectLogo className="max-sm:hidden" /></Link>
+        <Link href="/" aria-label="SocialConnect, về trang chủ" className="rounded-lg outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2 max-[380px]:hidden"><SocialConnectMark className="sm:hidden" /><SocialConnectLogo className="max-sm:hidden" /></Link>
       </div>
-      <form role="search" onSubmit={search} className="min-w-0 flex-1 sm:max-w-md">
+      <Link href="/search" aria-label="Tìm kiếm" className="flex size-11 shrink-0 items-center justify-center rounded-full text-fg-secondary outline-focus-ring hover:bg-secondary focus-visible:outline-2 sm:hidden">
+        <SearchLg aria-hidden="true" className="size-5" />
+      </Link>
+      <form role="search" onSubmit={search} className="hidden min-w-0 flex-1 sm:block sm:max-w-md">
         <Input aria-label="Tìm kiếm" placeholder="Tìm kiếm" icon={SearchLg} size="sm" value={term} onChange={setTerm} minLength={2} maxLength={80} />
       </form>
-      <nav aria-label="Tài khoản và thông báo" className="flex items-center gap-2">
+      <nav aria-label="Tài khoản và thông báo" className="flex items-center gap-1 sm:gap-2">
         <Button href="/posts/new" size="sm" iconLeading={Plus} aria-label="Tạo bài viết"><span className="max-sm:hidden">Tạo mới</span></Button>
         <HeaderPopup label="Tin nhắn" icon={MessageChatCircle} size="sm:max-w-5xl sm:h-[min(46rem,calc(100dvh-3rem))]" scroll={false}
           onOpenChange={open => { if (!open) setThread(undefined); }}>
@@ -145,7 +148,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           <AriaButton aria-label="Tài khoản" className="ml-1 flex size-11 cursor-pointer items-center justify-center rounded-full outline-focus-ring transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2">
             <Avatar size="md" initials={initials(me?.displayName ?? '')} alt={me?.displayName} />
           </AriaButton>
-          <AriaPopover placement="bottom end" offset={8} className="w-80 max-w-[calc(100vw-1rem)] rounded-2xl bg-primary p-2 shadow-xl ring-1 ring-secondary entering:animate-in entering:fade-in entering:zoom-in-95 exiting:animate-out exiting:fade-out exiting:zoom-out-95">
+          <AriaPopover placement="bottom end" offset={8} className="w-80 max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl bg-primary p-2 shadow-xl ring-1 ring-secondary entering:animate-in entering:fade-in entering:zoom-in-95 exiting:animate-out exiting:fade-out exiting:zoom-out-95">
             <AriaDialog aria-label="Menu tài khoản" className="flex flex-col gap-1 outline-hidden">
               {({ close }) => <>
                 {me && <div className="flex flex-col gap-1 rounded-xl bg-secondary p-2 shadow-xs ring-1 ring-secondary">
