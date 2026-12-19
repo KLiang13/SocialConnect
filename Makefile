@@ -1,4 +1,4 @@
-PYTHON ?= python3
+PYTHON ?= uv run --no-project --with "jsonschema>=4,<5" python
 .PHONY: spec setup up down migrate test lint build integration contract contract-observed fault fault-dependencies fault-concurrency fault-policy-race e2e benchmark verify seed schema-smoke
 spec:
 	$(PYTHON) tools/check_spec.py
