@@ -22,6 +22,9 @@ from runtime_contract import contract, observe
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {
+    "offline-revocation": "offline_revocation_browser_e2e.cjs",
+    "stale-access": "stale_access_browser_e2e.cjs",
+    "account-switch": "account_switch_browser_e2e.cjs",
     "accessibility": "accessibility_browser_e2e.cjs",
     "populated": "populated_browser_e2e.cjs",
     "responsive": "responsive_browser_e2e.cjs",

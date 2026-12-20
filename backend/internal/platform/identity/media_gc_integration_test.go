@@ -161,6 +161,103 @@ func TestMediaGCPostgresAndMinIO(t *testing.T) {
 		checkMediaOrphans(t, ctx, &gc, owner)
 	})
 
+	t.Run("attach wins against GC claim", func(t *testing.T) {
+		id, key, post := uuid.New(), uuid.NewString(), uuid.New()
+		if _, err := store.PutObject(ctx, bucket, key, strings.NewReader("x"), 1, minio.PutObjectOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = store.RemoveObject(context.Background(), bucket, key, minio.RemoveObjectOptions{}) })
+		run("INSERT INTO media_assets(id,owner_id,object_key,purpose,mime_type,bytes,created_at) VALUES($1,$2,$3,'post','image/png',1,now()-interval '25 hours')", id, owner, key)
+		tx, err := db.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		if err := guard(ctx, tx, false); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, "SELECT id FROM media_assets WHERE id=$1 FOR UPDATE", id); err != nil {
+			t.Fatal(err)
+		}
+		started := make(chan struct{})
+		type result struct {
+			claimed bool
+			err     error
+		}
+		done := make(chan result, 1)
+		go func() { close(started); claimed, err := gc.gcMedia(ctx, id); done <- result{claimed, err} }()
+		<-started
+		blocked := false
+		for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); {
+			var waiting int
+			if err := db.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
+				WHERE wait_event_type='Lock' AND query LIKE '%request policy guard%'`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting > 0 {
+				blocked = true
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		if !blocked {
+			t.Fatal("GC never reached the policy guard barrier")
+		}
+		if _, err := tx.Exec(ctx, "INSERT INTO posts(id,author_user_id,audience) VALUES($1,$2,'public')", post, owner); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, "INSERT INTO post_media(post_id,media_id,position) VALUES($1,$2,0)", post, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, "UPDATE media_assets SET attached_at=now() WHERE id=$1 AND deleted_at IS NULL", id); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case outcome := <-done:
+			if outcome.err != nil || outcome.claimed {
+				t.Fatalf("GC claimed attached media: %+v", outcome)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("GC did not finish after attach commit")
+		}
+		if _, err := store.StatObject(ctx, bucket, key, minio.StatObjectOptions{}); err != nil {
+			t.Fatal("attached object was removed", err)
+		}
+	})
+
+	t.Run("GC claim wins and tombstone survives restart", func(t *testing.T) {
+		id, key := uuid.New(), uuid.NewString()
+		if _, err := store.PutObject(ctx, bucket, key, strings.NewReader("x"), 1, minio.PutObjectOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = store.RemoveObject(context.Background(), bucket, key, minio.RemoveObjectOptions{}) })
+		run("INSERT INTO media_assets(id,owner_id,object_key,purpose,mime_type,bytes,created_at) VALUES($1,$2,$3,'post','image/png',1,now()-interval '25 hours')", id, owner, key)
+		claimedKey, claimed, err := gc.claimMedia(ctx, id)
+		if err != nil || !claimed || claimedKey != key {
+			t.Fatalf("claim failed: claimed=%v err=%v", claimed, err)
+		}
+		// A crash here leaves a committed tombstone and the MinIO object.
+		if _, err := store.StatObject(ctx, bucket, key, minio.StatObjectOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		tag, err := db.Exec(ctx, "UPDATE media_assets SET attached_at=now() WHERE id=$1 AND deleted_at IS NULL", id)
+		if err != nil || tag.RowsAffected() != 0 {
+			t.Fatalf("attach after tombstone: rows=%d err=%v", tag.RowsAffected(), err)
+		}
+		restarted := mediaService{accounts: accounts{db: db}, store: store, bucket: bucket}
+		for attempt := 0; attempt < 2; attempt++ {
+			if done, err := restarted.gcMedia(ctx, id); err != nil || !done {
+				t.Fatalf("restart attempt %d: done=%v err=%v", attempt, done, err)
+			}
+		}
+		if _, err := store.StatObject(ctx, bucket, key, minio.StatObjectOptions{}); !isMissingGCObject(err) {
+			t.Fatalf("tombstoned object survived restart: %v", err)
+		}
+	})
+
 	t.Run("report retention preserves metadata and audit", func(t *testing.T) {
 		post, asset := uuid.New(), uuid.New()
 		run("INSERT INTO posts(id,author_user_id,audience) VALUES($1,$2,'public')", post, owner)

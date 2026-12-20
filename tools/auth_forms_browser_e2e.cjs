@@ -14,7 +14,7 @@ const email = username + '@example.invalid';
 const password = 'auth-fixture-password';
 
 async function toggle(page) {
-  const input = page.getByLabel('Mật khẩu', { exact: true });
+  const input = page.locator('[name="password"]');
   assert.equal(await input.getAttribute('type'), 'password');
   await page.getByRole('button', { name: 'Hiện mật khẩu' }).click();
   assert.equal(await input.getAttribute('type'), 'text');
@@ -38,7 +38,7 @@ async function fillSignup(page, name, address) {
   await page.getByLabel('Tên hiển thị').fill('Tài khoản kiểm thử');
   await page.getByLabel('Tên người dùng').fill(name);
   await page.getByLabel('Email').fill(address);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
+  await page.locator('[name="password"]').fill(password);
 }
 
 (async () => {
@@ -60,7 +60,7 @@ async function fillSignup(page, name, address) {
     await fillSignup(page, username, email);
     await submit(page, 'signup', 'Tạo tài khoản', 201);
     await page.waitForURL(origin + '/');
-    await page.getByRole('heading', { name: 'Xin chào, Tài khoản kiểm thử' }).waitFor();
+    await page.getByRole('button', { name: 'Tài khoản' }).waitFor();
     await registration.close();
 
     const guest = await browser.newContext();
@@ -77,7 +77,7 @@ async function fillSignup(page, name, address) {
     await duplicate.getByRole('link', { name: 'Đã có tài khoản? Đăng nhập' }).click();
     await duplicate.waitForURL(origin + '/login');
     await duplicate.getByLabel('Email').fill(email);
-    await duplicate.getByLabel('Mật khẩu', { exact: true }).fill('wrong');
+    await duplicate.locator('[name="password"]').fill('wrong');
     const badLogin = await submit(duplicate, 'login', 'Đăng nhập', 401);
     const { code, message } = (await badLogin.json()).error;
     assert.equal(code, 'INVALID_CREDENTIALS');
@@ -87,7 +87,7 @@ async function fillSignup(page, name, address) {
     const missing = (await missingLogin.json()).error;
     assert.deepEqual({ code: missing.code, message: missing.message }, { code, message });
     await duplicate.getByLabel('Email').fill(email);
-    await duplicate.getByLabel('Mật khẩu', { exact: true }).fill(password);
+    await duplicate.locator('[name="password"]').fill(password);
     // Read the real server response before the form redirects and Chrome
     // discards the unread body. Forward its status, cookies and JSON intact.
     let body;
@@ -101,7 +101,7 @@ async function fillSignup(page, name, address) {
     assert.equal(body.includes(password), false);
     assert.equal(/"[^"]*(password|token|secret|hash)[^"]*"\s*:/i.test(body), false);
     await duplicate.waitForURL(origin + '/');
-    await duplicate.getByRole('heading', { name: 'Xin chào, Tài khoản kiểm thử' }).waitFor();
+    await duplicate.getByRole('button', { name: 'Tài khoản' }).waitFor();
     console.log('PASS UI01/UI02: link navigation, password visibility, required validation, signup, both duplicate conflicts, and invalid/valid login.');
     console.log('PASS anonymous profile denial, indistinguishable login errors, and no secrets in login JSON.');
   } finally {

@@ -7,6 +7,7 @@ import { LoadingIndicator } from '@/components/application/loading-indicator/loa
 import { cx } from '@/utils/cx';
 import { initials } from '@/utils/initials';
 import { ApiError, request, type Profile } from '../identity/api';
+import { notifyAuthChange } from '../identity/auth-sync';
 import {
   AppearanceSection, PasswordSection, PhotosSection, ProfileSection, SessionsSection, type Session, type Sessions,
 } from './sections';
@@ -87,6 +88,7 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
     const fields = new FormData(event.currentTarget);
     void run(async () => {
       await request('/auth/password', 'POST', Object.fromEntries(fields));
+      notifyAuthChange();
       window.location.replace('/login');
     });
   }
@@ -94,7 +96,7 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
   function revoke(session: Session) {
     void run(async () => {
       await request('/auth/sessions/' + session.id, 'DELETE');
-      if (session.isCurrent) window.location.replace('/login');
+      if (session.isCurrent) { notifyAuthChange(); window.location.replace('/login'); }
       else setSessions(await request<Sessions>('/auth/sessions'));
     }, 'Đã thu hồi phiên.');
   }
@@ -109,7 +111,7 @@ export default function Settings({ embedded = false }: { embedded?: boolean }) {
   }
 
   function logoutAll() {
-    void run(async () => { await request('/auth/logout-all', 'POST'); window.location.replace('/login'); });
+    void run(async () => { await request('/auth/logout-all', 'POST'); notifyAuthChange(); window.location.replace('/login'); });
   }
 
   const current = nav.find(item => item.key === active) ?? nav[0];

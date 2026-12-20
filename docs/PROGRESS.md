@@ -243,3 +243,27 @@ Keep this file concise. Record timestamp/commit; completed route/UI/AC IDs; comm
 
 - Chrome --only accessibility (PLAYWRIGHT_BROWSER_CHANNEL=chrome, disposable demo seed) initially found 11 light-mode contrast failures on home and 3 on groups (browser-06f270f4f6). Adjusted low-emphasis text, bounded account menu height and closed the mobile drawer on navigation. PASS browser-819533711a, exit 0. Axe 4.10.3 WCAG 2.0/2.1 A/AA scans showed no violations on login, home, groups and dark home in the sampled states. See README for test dependency.
 - Enter/Tab/Escape and focus return passed on four header dialogs. 640x360 CSS viewport models 1280x720 at 200% zoom. Native browser zoom, remaining views, manual checks and complete action inventory remain open for R24.
+
+## P9 integration after teammate UI merge (71b4acd)
+
+- Fast-forwarded the existing clone from `c442dac` to `71b4acd`; Git reported no merge conflicts and retained the earlier P9 commits. The updated UI left two Playwright scripts using selectors and layout assumptions from the old shell.
+- Updated UI03 navigation coverage for desktop header search, mobile drawer, mobile search, account dialog, profile and logout. PASS Chrome on disposable Compose (`browser-241f51ba33/shell.log`).
+- Updated UI01/UI02 selectors for the current form and home view. Localized the reusable password-visibility button and exposed its pressed state. PASS Chrome on disposable Compose (`browser-a162797cc1/auth-forms.log`).
+- PASS responsive and populated Chrome regressions (`browser-373d6eada7`). Installed pinned axe-core in ignored local verification artifacts; PASS accessibility regression (`browser-43f35d909c/accessibility.log`). Independent diff review found no issues.
+- Synced local frontend dependencies to the new lockfile with `npm ci`; TypeScript typecheck and `git diff --check` exited 0. The initial typecheck ran against stale local packages and is superseded by this clean rerun.
+- `check_release.py` remains FAIL on this machine: 105/105 route entries, 3/44 UI entries, 1/34 AC entries, 14/28 risk entries, and missing release.json. These local ledgers are behind the prior documented P9 runs and do not indicate full release acceptance. Next: R08–R10 auth/WS stale-data tests, followed by the remaining P9 gates.
+
+## P9 stale access and account switching
+
+- Fixed feed generation handling: an access invalidation, focus/reconnect or foreground refresh removes protected posts before refetch and ignores responses from an earlier generation. Independent review rejected retaining hidden private text in the DOM during refresh; the final implementation clears it.
+- Added cross-tab identity change broadcast on signup/login, logout, password rotation, current-session revocation and logout-all. The initiating tab ignores its own broadcast; other tabs navigate and discard mounted content. Fixed duplicate select IDs so an unlabeled native select retains its accessible `aria-label`.
+- PASS R08 Chrome on three real browser tabs/contexts: a delayed pre-block friends-only feed response contained the marker, post-block refetch completed first, late response did not restore the post, and direct GET returned 404. Final rerun distinguished the held response with a test-only header (`browser-c4c0df8a25/stale-access.log`).
+- PASS R10 Chrome with B offline during A's block: the old post was still visible while disconnected, then disappeared after reconnect/focus and direct GET returned 404 (`browser-576f7ff455/offline-revocation.log`). Both risk entries were recorded in the local ledger.
+- PASS R09 Chrome identity switch, two-tab UI clearing, pending response, history/reload and direct old-post denial. A separate old-session WebSocket received `session.revoked`, closed, then received no frame after the new login (`browser-b9be00a5fa/account-switch.log`). Recorded R09 in the local risk ledger. AC27 still requires its full three-session acceptance run across other protected views.
+- PASS follow-up shell, auth forms and accessibility browser regressions (`browser-c40eed331e`). TypeScript and JavaScript syntax checks exited 0. `check_release.py` still exits 1: 105/105 routes, 3/44 UI, 1/34 AC, 17/28 risks, missing release.json. Remaining P9 work includes R11–R13, R19 and R21–R28, UI/AC coverage, clean-room and final gates.
+
+## P9 media race checkpoint before push
+
+- PASS profile media, Story and group HTTP suites on disposable Compose (`http-4b5b17e532`). Expanded group ban to test guessed byte Ranges return 404 without size headers; PASS focused rerun (`http-1dc412736f/communities.log`). Composite R13 evidence is in `artifacts/verification/r13-media-access.md` and the local risk ledger.
+- Added Go integration subtests for attach winning the policy-guard race against GC, and GC winning first with a durable tombstone, rejected later attachment and idempotent object removal after service restart. PASS disposable PostgreSQL/MinIO (`fault-11e993a161/media-gc.log`); independent Go review found no critical or high issue. R12 remains open because the losing attach path has only been exercised at SQL level, not through the handler. R11 remains open for a post-PutObject database failure combined with delete failure and quota recovery.
+- `check_release.py` still exits 1 with 105/105 routes, 3/44 UI actions, 1/34 AC and 18/28 risk scenarios recorded locally. P9 and final release remain incomplete. Next: complete R11/R12, then remaining risks, UI/AC coverage, full gates, clean-room and final review.

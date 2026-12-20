@@ -6,6 +6,7 @@ import { Button } from '@/components/base/buttons/button';
 import { Input } from '@/components/base/input/input';
 import { SocialConnectMark } from '@/components/foundations/logo/socialconnect-logo';
 import Smoke from '../ui/smoke';
+import { notifyAuthChange } from './auth-sync';
 
 export default function IdentityForm({ signup = false, embedded = false }: { signup?: boolean; embedded?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,7 @@ export default function IdentityForm({ signup = false, embedded = false }: { sig
         body: JSON.stringify(body),
       });
       if (response.ok) {
+        notifyAuthChange();
         window.location.assign('/');
         return;
       }

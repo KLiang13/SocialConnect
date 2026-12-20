@@ -16,6 +16,7 @@ import { Input } from '@/components/base/input/input';
 import { SocialConnectLogo, SocialConnectMark } from '@/components/foundations/logo/socialconnect-logo';
 import { initials } from '@/utils/initials';
 import { request } from './identity/api';
+import { notifyAuthChange, watchAuthChange } from './identity/auth-sync';
 import Messenger from './messages/messenger';
 import Notifications from './notifications/page';
 import Settings from './settings/page';
@@ -49,6 +50,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [anchor, setAnchor] = useState<{ x: number; y: number }>();
   const chromeless = bare.some(prefix => pathname === prefix.replace(/\/$/, '') || pathname.startsWith(prefix));
+
+  useEffect(() => watchAuthChange(() => window.location.replace('/')), []);
 
   const [thread, setThread] = useState<string>();
   const loadMe = useCallback(async (signal?: AbortSignal) => {
@@ -93,6 +96,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       const { data } = await csrf.json();
       const response = await fetch('/api/v1/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': data.token } });
       if (!response.ok) throw new Error();
+      notifyAuthChange();
       window.location.replace('/login');
     } catch { setError('Không thể đăng xuất. Vui lòng thử lại.'); }
     finally { setBusy(false); }

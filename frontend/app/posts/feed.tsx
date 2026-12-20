@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Home02 } from '@untitledui/icons';
 import { EmptyState } from '@/components/application/empty-state/empty-state';
 import { LoadingIndicator } from '@/components/application/loading-indicator/loading-indicator';
@@ -17,35 +17,41 @@ export default function Feed() {
   const [page, setPage] = useState<Page | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
+  const generation = useRef(0);
 
   useEffect(() => {
-    let active = true;
-    request<Page>('/feed?mode=' + mode).then(result => { if (active) setPage(result); })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Không thể tải bảng tin.'); })
-      .finally(() => { if (active) setBusy(false); });
-    return () => { active = false; };
+    const current = generation.current;
+    request<Page>('/feed?mode=' + mode).then(result => { if (current === generation.current) setPage(result); })
+      .catch(e => { if (current === generation.current) { setPage(null); setError(e instanceof Error ? e.message : 'Không thể tải bảng tin.'); } })
+      .finally(() => { if (current === generation.current) setBusy(false); });
+    return () => { generation.current++; };
   }, [mode, revision]);
 
-  // Đổi chế độ xem thì xóa danh sách cũ; làm mới do sự kiện realtime thì giữ nguyên danh sách để
-  // các thẻ bài (và popup bình luận/chia sẻ đang mở bên trong) không bị gỡ khỏi DOM giữa chừng.
-  function reload(value = mode, keepList = false) {
-    if (!keepList) setPage(null);
+  function reload(value = mode) {
+    generation.current++;
+    setPage(null);
     setBusy(true); setError('');
     setMode(value); setRevision(old => old + 1);
   }
 
-  useLiveAccess(event => { if (event === 'access.changed' || event === 'refresh') reload(mode, true); });
+  useLiveAccess(event => {
+    if (event === 'access.changed') reload(mode);
+    else if (event === 'refresh') reload(mode);
+  });
 
   async function more() {
     if (!page?.page.nextCursor || busy) return;
+    const current = generation.current;
     setBusy(true); setError('');
     try {
       const next = await request<Page>('/feed?mode=' + mode + '&cursor=' + encodeURIComponent(page.page.nextCursor));
+      if (current !== generation.current) return;
       setPage({ ...next, data: [...page.data, ...next.data] });
     } catch (e) {
+      if (current !== generation.current) return;
       if (e instanceof ApiError && e.status === 410) setPage(null);
       setError(e instanceof Error ? e.message : 'Không thể tải thêm.');
-    } finally { setBusy(false); }
+    } finally { if (current === generation.current) setBusy(false); }
   }
 
   return <section aria-label="Bảng tin" className="flex flex-col gap-4">
@@ -56,7 +62,6 @@ export default function Feed() {
         <Button size="sm" color={mode === 'latest' ? 'primary' : 'secondary'} aria-pressed={mode === 'latest'} onPress={() => reload('latest')}>Mới nhất</Button>
       </div>
     </div>
-    {mode === 'ranked'}
     {busy && <div role="status" className="py-10"><LoadingIndicator size="md" label="Đang tải bảng tin…" /></div>}
     {error && <div className="flex flex-col items-start gap-3"><p role="alert" className="text-sm text-error-primary">{error}</p><Button size="sm" color="secondary" onPress={() => reload()}>Tải lại bảng tin</Button></div>}
     {!busy && !error && page?.data.length === 0 && <EmptyState size="md" className="py-10">

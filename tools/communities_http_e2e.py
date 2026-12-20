@@ -77,7 +77,7 @@ def main():
     b.call(g + "/requests/" + cid, 200, method="PUT")
     b.call(g+"/bans/"+cid,204,method="PUT")
     c.call(g,404)
-    fetch(c,Request(args.origin+asset["url"]),404)
+    check_denied_range(c, args.origin + asset["url"])
     b.call(g+"/bans/"+cid,204,method="DELETE")
     assert c.call(g,200)["data"]["membershipState"] is None
     c.call("/posts/"+post["id"],204,method="DELETE")
